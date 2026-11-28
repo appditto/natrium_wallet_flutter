@@ -99,7 +99,7 @@ class StateContainerState extends State<StateContainer> {
   AvailableCurrency curCurrency = AvailableCurrency(AvailableCurrencyEnum.USD);
   LanguageSetting curLanguage = LanguageSetting(AvailableLanguage.DEFAULT);
   AvailableBlockExplorer curBlockExplorer =
-      AvailableBlockExplorer(AvailableBlockExplorerEnum.SPYNANO);
+      AvailableBlockExplorer(AvailableBlockExplorer.defaultExplorer);
   BaseTheme curTheme = NatriumTheme();
   // Currently selected account
   Account selectedAccount =

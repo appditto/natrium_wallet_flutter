@@ -223,9 +223,7 @@ class SharedPrefsUtil {
   }
 
   Future<AvailableBlockExplorer> getBlockExplorer() async {
-    return AvailableBlockExplorer(AvailableBlockExplorerEnum.values[await get(
-        cur_explorer,
-        defaultValue: AvailableBlockExplorerEnum.SPYNANO.index)]);
+    return AvailableBlockExplorer.fromIndex(await get(cur_explorer));
   }
 
   Future<ThemeSetting> getTheme() async {
