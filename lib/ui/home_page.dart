@@ -186,7 +186,7 @@ class _AppHomePageState extends State<AppHomePage>
         EventTaxiImpl.singleton().fire(FcmUpdateEvent(token: token));
       }
     } catch (e) {
-      sl.get<SharedPrefsUtil>().setNotificationsOn(false);
+      log.w("Failed to set up notifications: $e");
     }
   }
 
