@@ -144,6 +144,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     // Input decoration
                     decoration: InputDecoration(
                         border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                         // Hint
                         hintText: widget.hintText ?? "",
                         hintStyle: TextStyle(
