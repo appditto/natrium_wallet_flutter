@@ -123,6 +123,8 @@ jobs:
       API_KEY_ISSUER: ${{ secrets.FASTLANE_API_KEY_ISSUER }}
       SIGH_PROVISIONING_PROFILE_NAME: com.avengemedia.natrium AppStore
       MATCH_GIT_BRANCH: github-actions
+      MATCH_GENERATE_APPLE_CERTS: false
+      CERT_GENERATE_APPLE_CERTS: false
     steps:
       - uses: actions/checkout@v7
 
