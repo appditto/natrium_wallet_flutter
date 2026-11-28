@@ -24,6 +24,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '25'
+          cache: 'gradle'
 
       - uses: subosito/flutter-action@v2
         with:
