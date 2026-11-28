@@ -121,7 +121,7 @@ jobs:
     env:
       API_KEY_ID: ${{ secrets.FASTLANE_API_KEY_ID }}
       API_KEY_ISSUER: ${{ secrets.FASTLANE_API_KEY_ISSUER }}
-      SIGH_PROVISIONING_PROFILE_NAME: com.avengemedia.natrium AppStore
+      SIGH_PROVISIONING_PROFILE_NAME: com.avengemedia.natrium AppStore CI
       MATCH_GIT_BRANCH: github-actions
       MATCH_GENERATE_APPLE_CERTS: false
       CERT_GENERATE_APPLE_CERTS: false

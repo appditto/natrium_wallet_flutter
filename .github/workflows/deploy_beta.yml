@@ -4,13 +4,23 @@ on:
   push:
     tags:
     - 'v*-beta'
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Upload to the Play internal track
+        type: boolean
+        default: true
+      ios:
+        description: Upload to TestFlight
+        type: boolean
+        default: true
 
 jobs:
   release:
     uses: ./.github/workflows/release.yml
     with:
-      android: true
+      android: ${{ github.event_name == 'push' || inputs.android }}
       android_track: internal
-      ios: true
+      ios: ${{ github.event_name == 'push' || inputs.ios }}
       ios_testflight_only: true
     secrets: inherit

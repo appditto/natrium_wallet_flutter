@@ -85,7 +85,7 @@ platform :ios do
         export_options: {
             method: "app-store",
             provisioningProfiles: { 
-              "com.avengemedia.natrium" => ENV['SIGH_PROVISIONING_PROFILE_NAME'],
+              "com.avengemedia.natrium" => lane_context[SharedValues::SIGH_NAME],
             }
         }
       )
