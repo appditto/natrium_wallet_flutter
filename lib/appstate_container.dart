@@ -225,7 +225,7 @@ class StateContainerState extends State<StateContainer> {
       nodes = await NanoCommunityAPI.getVerifiedNodes();
       setState(() {
         representativeNodes = nodes;
-        representativeUpdated = true;
+        representativeUpdated = nodes != null;
       });
     } else {
       nodes = await NanoCommunityAPI.getCachedVerifiedNodes();
