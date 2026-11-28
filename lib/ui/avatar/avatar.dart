@@ -23,10 +23,7 @@ class AvatarPage extends StatefulWidget {
 class _AvatarPageState extends State<AvatarPage>
     with SingleTickerProviderStateMixin {
   var _scaffoldKey = new GlobalKey<ScaffoldState>();
-  AnimationController _controller;
-  Animation<Color> bgColorAnimation;
-  Animation<Offset> offsetTween;
-  bool hasEnoughFunds;
+  late AnimationController _controller;
   NatriconSetting _curNatriconSetting = NatriconSetting(NatriconOptions.ON);
   @override
   void initState() {
@@ -40,26 +37,28 @@ class _AvatarPageState extends State<AvatarPage>
 
   @override
   dispose() {
-    _controller?.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    hasEnoughFunds = StateContainer.of(context).wallet.accountBalance >
-        BigInt.parse("1234570000000000000000000000");
-    bgColorAnimation = ColorTween(
+    final bool hasEnoughFunds =
+        StateContainer.of(context).wallet!.accountBalance >
+            BigInt.parse("1234570000000000000000000000");
+    final Animation<Color?> bgColorAnimation = ColorTween(
       begin: Colors.transparent,
       end: StateContainer.of(context).curTheme.barrier,
     ).animate(CurvedAnimation(
         parent: _controller,
         curve: Curves.easeOut,
         reverseCurve: Curves.easeIn));
-    offsetTween = Tween<Offset>(begin: Offset(0, 200), end: Offset(0, 0))
-        .animate(CurvedAnimation(
-            parent: _controller,
-            curve: Curves.easeOut,
-            reverseCurve: Curves.easeIn));
+    final Animation<Offset> offsetTween =
+        Tween<Offset>(begin: Offset(0, 200), end: Offset(0, 0)).animate(
+            CurvedAnimation(
+                parent: _controller,
+                curve: Curves.easeOut,
+                reverseCurve: Curves.easeIn));
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {

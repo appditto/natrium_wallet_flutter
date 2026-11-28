@@ -16,7 +16,7 @@ import 'package:natrium_wallet_flutter/ui/widgets/mnemonic_display.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/flat_button.dart';
 
 class IntroBackupSeedPage extends StatefulWidget {
-  final String encryptedSeed;
+  final String? encryptedSeed;
 
   IntroBackupSeedPage({this.encryptedSeed}) : super();
 
@@ -25,15 +25,19 @@ class IntroBackupSeedPage extends StatefulWidget {
 }
 
 class _IntroBackupSeedState extends State<IntroBackupSeedPage> {
-  String _seed;
-  List<String> _mnemonic;
-  bool _showMnemonic;
+  String? _seed;
+  List<String>? _mnemonic;
+  bool _showMnemonic = true;
 
   @override
   void initState() {
     super.initState();
-    if (widget.encryptedSeed == null) {
+    final String? encryptedSeed = widget.encryptedSeed;
+    if (encryptedSeed == null) {
       sl.get<Vault>().getSeed().then((seed) {
+        if (seed == null) {
+          return;
+        }
         setState(() {
           _seed = seed;
           _mnemonic = NanoMnemomics.seedToMnemonic(seed);
@@ -42,17 +46,19 @@ class _IntroBackupSeedState extends State<IntroBackupSeedPage> {
     } else {
       sl.get<Vault>().getSessionKey().then((key) {
         setState(() {
-          _seed = NanoHelpers.byteToHex(
-              NanoCrypt.decrypt(widget.encryptedSeed, key));
-          _mnemonic = NanoMnemomics.seedToMnemonic(_seed);
+          final String seed =
+              NanoHelpers.byteToHex(NanoCrypt.decrypt(encryptedSeed, key));
+          _seed = seed;
+          _mnemonic = NanoMnemomics.seedToMnemonic(seed);
         });
       });
     }
-    _showMnemonic = true;
   }
 
   @override
   Widget build(BuildContext context) {
+    final String? seed = _seed;
+    final List<String>? mnemonic = _mnemonic;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
@@ -182,10 +188,10 @@ class _IntroBackupSeedState extends State<IntroBackupSeedPage> {
                       ),
                     ),
                     // Mnemonic word list
-                    _seed != null && _mnemonic != null
+                    seed != null && mnemonic != null
                         ? _showMnemonic
-                            ? MnemonicDisplay(wordList: _mnemonic)
-                            : PlainSeedDisplay(seed: _seed)
+                            ? MnemonicDisplay(wordList: mnemonic)
+                            : PlainSeedDisplay(seed: seed)
                         : Text('')
                   ],
                 ),

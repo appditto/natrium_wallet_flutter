@@ -5,7 +5,7 @@ import 'package:natrium_wallet_flutter/network/model/response/account_history_re
 part 'account_history_response.g.dart';
 
 /// For running in an isolate, needs to be top-level function
-AccountHistoryResponse accountHistoryresponseFromJson(Map<dynamic, dynamic> json) {
+AccountHistoryResponse accountHistoryresponseFromJson(Map<String, dynamic> json) {
   return AccountHistoryResponse.fromJson(json);
 } 
 
@@ -14,13 +14,10 @@ class AccountHistoryResponse {
   @JsonKey(name:'history')
   List<AccountHistoryResponseItem> history;
 
-  @JsonKey(ignore: true)
-  String account;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  String? account;
 
-  AccountHistoryResponse({List<AccountHistoryResponseItem> history, String account}):super() {
-    this.history = history;
-    this.account = account;
-  }
+  AccountHistoryResponse({required this.history, this.account}):super();
 
   factory AccountHistoryResponse.fromJson(Map<String, dynamic> json) => _$AccountHistoryResponseFromJson(json);
   Map<String, dynamic> toJson() => _$AccountHistoryResponseToJson(this);

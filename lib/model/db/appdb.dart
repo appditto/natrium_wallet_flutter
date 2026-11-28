@@ -26,21 +26,17 @@ class DBHelper {
   static const String ACCOUNTS_ADD_ACCOUNT_COLUMN_SQL = """
     ALTER TABLE Accounts ADD address TEXT
     """;
-  static Database _db;
+  static Database? _db;
 
   NanoUtil _nanoUtil;
 
-  DBHelper() {
-    _nanoUtil = NanoUtil();
-  }
+  DBHelper() : _nanoUtil = NanoUtil();
 
   Future<Database> get db async {
-    if (_db != null) return _db;
-    _db = await initDb();
-    return _db;
+    return _db ??= await initDb();
   }
 
-  initDb() async {
+  Future<Database> initDb() async {
     io.Directory documentsDirectory = await getApplicationDocumentsDirectory();
     String path = join(documentsDirectory.path, "kalium.db");
     var theDb = await openDatabase(path,
@@ -70,7 +66,7 @@ class DBHelper {
     var dbClient = await db;
     List<Map> list =
         await dbClient.rawQuery('SELECT * FROM Contacts ORDER BY name');
-    List<Contact> contacts = new List();
+    List<Contact> contacts = [];
     for (int i = 0; i < list.length; i++) {
       contacts.add(new Contact(
           id: list[i]["id"],
@@ -85,7 +81,7 @@ class DBHelper {
     var dbClient = await db;
     List<Map> list = await dbClient.rawQuery(
         'SELECT * FROM Contacts WHERE name LIKE \'%$pattern%\' ORDER BY LOWER(name)');
-    List<Contact> contacts = new List();
+    List<Contact> contacts = [];
     for (int i = 0; i < list.length; i++) {
       contacts.add(new Contact(
           id: list[i]["id"],
@@ -96,7 +92,7 @@ class DBHelper {
     return contacts;
   }
 
-  Future<Contact> getContactWithAddress(String address) async {
+  Future<Contact?> getContactWithAddress(String address) async {
     var dbClient = await db;
     List<Map> list = await dbClient.rawQuery(
         'SELECT * FROM Contacts WHERE address like \'%${address.replaceAll("xrb_", "").replaceAll("nano_", "")}\'');
@@ -110,7 +106,7 @@ class DBHelper {
     return null;
   }
 
-  Future<Contact> getContactWithName(String name) async {
+  Future<Contact?> getContactWithName(String name) async {
     var dbClient = await db;
     List<Map> list = await dbClient
         .rawQuery('SELECT * FROM Contacts WHERE name = ?', [name]);
@@ -126,17 +122,17 @@ class DBHelper {
 
   Future<bool> contactExistsWithName(String name) async {
     var dbClient = await db;
-    int count = Sqflite.firstIntValue(await dbClient.rawQuery(
+    int? count = Sqflite.firstIntValue(await dbClient.rawQuery(
         'SELECT count(*) FROM Contacts WHERE lower(name) = ?',
         [name.toLowerCase()]));
-    return count > 0;
+    return count != null && count > 0;
   }
 
   Future<bool> contactExistsWithAddress(String address) async {
     var dbClient = await db;
-    int count = Sqflite.firstIntValue(await dbClient.rawQuery(
+    int? count = Sqflite.firstIntValue(await dbClient.rawQuery(
         'SELECT count(*) FROM Contacts WHERE lower(address) like \'%${address.replaceAll("xrb_", "").replaceAll("nano_", "")}\''));
-    return count > 0;
+    return count != null && count > 0;
   }
 
   Future<int> saveContact(Contact contact) async {
@@ -163,7 +159,7 @@ class DBHelper {
         0;
   }
 
-  Future<bool> setMonkeyForContact(Contact contact, String monkeyPath) async {
+  Future<bool> setMonkeyForContact(Contact contact, String? monkeyPath) async {
     var dbClient = await db;
     return await dbClient.rawUpdate(
             "UPDATE contacts SET monkey_path = ? WHERE address = ?",
@@ -176,7 +172,7 @@ class DBHelper {
     var dbClient = await db;
     List<Map> list =
         await dbClient.rawQuery('SELECT * FROM Accounts ORDER BY acct_index');
-    List<Account> accounts = new List();
+    List<Account> accounts = [];
     for (int i = 0; i < list.length; i++) {
       accounts.add(Account(
           id: list[i]["id"],
@@ -198,7 +194,7 @@ class DBHelper {
     List<Map> list = await dbClient.rawQuery(
         'SELECT * FROM Accounts WHERE selected != 1 ORDER BY last_accessed DESC, acct_index ASC LIMIT ?',
         [limit]);
-    List<Account> accounts = new List();
+    List<Account> accounts = [];
     for (int i = 0; i < list.length; i++) {
       accounts.add(Account(
           id: list[i]["id"],
@@ -214,10 +210,9 @@ class DBHelper {
     return accounts;
   }
 
-  Future<Account> addAccount(String seed, {String nameBuilder}) async {
+  Future<Account> addAccount(String seed, {required String nameBuilder}) async {
     var dbClient = await db;
-    Account account;
-    await dbClient.transaction((Transaction txn) async {
+    return await dbClient.transaction((Transaction txn) async {
       int nextIndex = 1;
       int curIndex;
       List<Map> accounts = await txn.rawQuery(
@@ -231,7 +226,7 @@ class DBHelper {
       }
       int nextID = nextIndex + 1;
       String nextName = nameBuilder.replaceAll("%1", nextID.toString());
-      account = Account(
+      Account account = Account(
           index: nextIndex,
           name: nextName,
           lastAccess: 0,
@@ -246,8 +241,8 @@ class DBHelper {
             account.selected ? 1 : 0,
             account.address
           ]);
+      return account;
     });
-    return account;
   }
 
   Future<int> deleteAccount(Account account) async {
@@ -290,12 +285,12 @@ class DBHelper {
 
   Future<void> updateAccountBalance(Account account, String balance) async {
     var dbClient = await db;
-    return await dbClient.rawUpdate(
+    await dbClient.rawUpdate(
         'UPDATE Accounts set balance = ? where acct_index = ?',
         [balance, account.index]);
   }
 
-  Future<Account> getSelectedAccount(String seed) async {
+  Future<Account?> getSelectedAccount(String seed) async {
     var dbClient = await db;
     List<Map> list =
         await dbClient.rawQuery('SELECT * FROM Accounts where selected = 1');
@@ -315,7 +310,7 @@ class DBHelper {
     return account;
   }
 
-  Future<Account> getMainAccount(String seed) async {
+  Future<Account?> getMainAccount(String seed) async {
     var dbClient = await db;
     List<Map> list =
         await dbClient.rawQuery('SELECT * FROM Accounts where acct_index = 0');
@@ -337,6 +332,6 @@ class DBHelper {
 
   Future<void> dropAccounts() async {
     var dbClient = await db;
-    return await dbClient.rawDelete('DELETE FROM ACCOUNTS');
+    await dbClient.rawDelete('DELETE FROM ACCOUNTS');
   }
 }

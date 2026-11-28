@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/network/model/response/account_history_re
 class HistoryHomeEvent implements Event {
   final List<AccountHistoryResponseItem> items;
 
-  HistoryHomeEvent({this.items});
+  HistoryHomeEvent({required this.items});
 }

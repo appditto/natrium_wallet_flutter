@@ -13,7 +13,7 @@ class NumberUtil {
   ///
   static Decimal getRawAsUsableDecimal(String raw) {
     Decimal amount = Decimal.parse(raw.toString());
-    Decimal result = amount / Decimal.parse(rawPerNano.toString());
+    Decimal result = (amount / Decimal.parse(rawPerNano.toString())).toDecimal();
     return result;
   }
 
@@ -23,7 +23,7 @@ class NumberUtil {
   /// @return double value 1.05
   ///
   static double truncateDecimal(Decimal input, {int digits = maxDecimalDigits}) {
-    return (input * Decimal.fromInt(pow(10, digits))).truncateToDouble() / pow(10, digits);
+    return (input * Decimal.fromInt(pow(10, digits).toInt())).truncate().toDouble() / pow(10, digits);
   }
 
   /// Return raw as a normal amount.
@@ -74,7 +74,7 @@ class NumberUtil {
   static String getPercentOfTotalSupply(BigInt amount) {
     Decimal totalSupply = Decimal.parse('133248290000000000000000000000000000000');
     Decimal amountRaw = Decimal.parse(amount.toString());
-    return ((amountRaw / totalSupply) * Decimal.fromInt(100)).toStringAsFixed(4);
+    return ((amountRaw * Decimal.fromInt(100)) / totalSupply).toDecimal(scaleOnInfinitePrecision: 10).toStringAsFixed(4);
   }
 
   /// Sanitize a number as something that can actually

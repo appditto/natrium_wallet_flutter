@@ -36,16 +36,16 @@ import 'package:natrium_wallet_flutter/ui/widgets/security.dart';
 class SendConfirmSheet extends StatefulWidget {
   final String amountRaw;
   final String destination;
-  final String contactName;
-  final String localCurrency;
+  final String? contactName;
+  final String? localCurrency;
   final bool maxSend;
-  final MantaWallet manta;
-  final PaymentRequestMessage paymentRequest;
-  final int natriconNonce;
+  final MantaWallet? manta;
+  final PaymentRequestMessage? paymentRequest;
+  final int? natriconNonce;
 
   SendConfirmSheet(
-      {this.amountRaw,
-      this.destination,
+      {required this.amountRaw,
+      required this.destination,
       this.contactName,
       this.localCurrency,
       this.manta,
@@ -58,12 +58,12 @@ class SendConfirmSheet extends StatefulWidget {
 }
 
 class _SendConfirmSheetState extends State<SendConfirmSheet> {
-  String amount;
-  String destinationAltered;
-  bool animationOpen;
-  bool isMantaTransaction;
+  late String amount;
+  late String destinationAltered;
+  late bool animationOpen;
+  late bool isMantaTransaction;
 
-  StreamSubscription<AuthenticatedEvent> _authSub;
+  late StreamSubscription<AuthenticatedEvent> _authSub;
 
   void _registerBus() {
     _authSub = EventTaxiImpl.singleton()
@@ -76,9 +76,7 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
   }
 
   void _destroyBus() {
-    if (_authSub != null) {
-      _authSub.cancel();
-    }
+    _authSub.cancel();
   }
 
   @override
@@ -119,6 +117,8 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
 
   @override
   Widget build(BuildContext context) {
+    PaymentRequestMessage? mantaPaymentRequest =
+        isMantaTransaction ? widget.paymentRequest : null;
     return SafeArea(
         minimum:
             EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.035),
@@ -223,11 +223,11 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
                             .backgroundDarkest,
                         borderRadius: BorderRadius.circular(25),
                       ),
-                      child: isMantaTransaction
+                      child: mantaPaymentRequest != null
                           ? Column(
                               children: <Widget>[
                                 AutoSizeText(
-                                  widget.paymentRequest.merchant.name,
+                                  mantaPaymentRequest.merchant.name,
                                   minFontSize: 12,
                                   stepGranularity: 0.1,
                                   maxLines: 1,
@@ -238,7 +238,7 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
                                   height: 2,
                                 ),
                                 AutoSizeText(
-                                  widget.paymentRequest.merchant.address,
+                                  mantaPaymentRequest.merchant.address ?? "",
                                   minFontSize: 10,
                                   maxLines: 2,
                                   textAlign: TextAlign.center,
@@ -361,29 +361,38 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
   Future<void> _doSend() async {
     try {
       _showSendingAnimation(context);
+      String? frontier = StateContainer.of(context).wallet!.frontier;
+      String? address = StateContainer.of(context).wallet!.address;
+      if (frontier == null || address == null) {
+        throw StateError("wallet has no frontier or address to send from");
+      }
       ProcessResponse resp = await sl.get<AccountService>().requestSend(
-        StateContainer.of(context).wallet.representative,
-        StateContainer.of(context).wallet.frontier,
+        StateContainer.of(context).wallet!.representative,
+        frontier,
         widget.amountRaw,
         destinationAltered,
-        StateContainer.of(context).wallet.address,
+        address,
         NanoUtil.seedToPrivate(await StateContainer.of(context).getSeed(), StateContainer.of(context).selectedAccount.index),
         max: widget.maxSend
       );
-      if (widget.manta != null) {
-        widget.manta.sendPayment(
-            transactionHash: resp.hash, cryptoCurrency: "NANO");        
+      String? hash = resp.hash;
+      if (hash == null) {
+        throw StateError("process response has no hash");
       }
-      StateContainer.of(context).wallet.frontier = resp.hash;
-      StateContainer.of(context).wallet.accountBalance += BigInt.parse(widget.amountRaw);
+      widget.manta?.sendPayment(
+          transactionHash: hash, cryptoCurrency: "NANO");
+      StateContainer.of(context).wallet!.frontier = hash;
+      StateContainer.of(context).wallet!.accountBalance += BigInt.parse(widget.amountRaw);
       // Show complete
-      Contact contact = await sl.get<DBHelper>().getContactWithAddress(widget.destination);
-      String contactName = contact == null ? null : contact.name;
+      Contact? contact = await sl.get<DBHelper>().getContactWithAddress(widget.destination);
+      String? contactName = contact == null ? null : contact.name;
       Navigator.of(context).popUntil(RouteUtils.withNameLike('/home'));
       StateContainer.of(context).requestUpdate();
-      if (widget.natriconNonce != null) {
+      int? natriconNonce = widget.natriconNonce;
+      String? selectedAddress = StateContainer.of(context).selectedAccount.address;
+      if (natriconNonce != null && selectedAddress != null) {
         setState(() {
-          StateContainer.of(context).updateNatriconNonce(StateContainer.of(context).selectedAccount.address, widget.natriconNonce);
+          StateContainer.of(context).updateNatriconNonce(selectedAddress, natriconNonce);
         });
       }
       Sheets.showAppHeightNineSheet(
@@ -409,8 +418,13 @@ class _SendConfirmSheetState extends State<SendConfirmSheet> {
 
   Future<void> authenticateWithPin() async {
     // PIN Authentication
-    String expectedPin = await sl.get<Vault>().getPin();
-    bool auth = await Navigator.of(context).push(MaterialPageRoute(
+    String? expectedPin = await sl.get<Vault>().getPin();
+    if (expectedPin == null) {
+      UIUtil.showSnackbar(AppLocalization.of(context).sendError, context);
+      Navigator.of(context).pop();
+      return;
+    }
+    bool? auth = await Navigator.of(context).push(MaterialPageRoute(
           builder: (BuildContext context) {
         return new PinScreen(
           PinOverlayType.ENTER_PIN,

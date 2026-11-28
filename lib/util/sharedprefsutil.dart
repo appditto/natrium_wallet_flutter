@@ -45,8 +45,8 @@ class SharedPrefsUtil {
   static const String pin_lock_until = 'fkalium_lock_duraton';
   // For certain keystore incompatible androids
   static const String use_legacy_storage = 'fkalium_legacy_storage';
-  // Caching ninja API response
-  static const String ninja_api_cache = 'fkalium_ninja_api_cache';
+  static const String representatives_cache =
+      'fkalium_nano_community_scores_cache';
   // Natricon setting
   static const String use_natricon = 'natrium_use_natricon';
 
@@ -86,7 +86,7 @@ class SharedPrefsUtil {
 
   /// Get a key that has an expiry
   Future<dynamic> getWithExpiry(String key) async {
-    String val = await get(key, defaultValue: null);
+    String? val = await get(key, defaultValue: null);
     if (val == null) {
       return null;
     }
@@ -103,13 +103,13 @@ class SharedPrefsUtil {
 
   Future<void> remove(String key) async {
     SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
-    return await sharedPreferences.remove(key);
+    await sharedPreferences.remove(key);
   }
 
   // For encrypted data
   Future<void> setEncrypted(String key, String value) async {
     // Retrieve/Generate encryption password
-    String secret = await sl.get<Vault>().getEncryptionPhrase();
+    String? secret = await sl.get<Vault>().getEncryptionPhrase();
     if (secret == null) {
       secret = RandomUtil.generateEncryptionSecret(16) +
           ":" +
@@ -123,14 +123,14 @@ class SharedPrefsUtil {
     prefs.setString(key, encrypter.encrypt(value));
   }
 
-  Future<String> getEncrypted(String key) async {
-    String secret = await sl.get<Vault>().getEncryptionPhrase();
+  Future<String?> getEncrypted(String key) async {
+    String? secret = await sl.get<Vault>().getEncryptionPhrase();
     if (secret == null) return null;
     // Decrypt and return
     Salsa20Encryptor encrypter =
         new Salsa20Encryptor(secret.split(":")[0], secret.split(":")[1]);
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String encrypted = prefs.get(key);
+    String? encrypted = prefs.getString(key);
     if (encrypted == null) return null;
     return encrypter.decrypt(encrypted);
   }
@@ -172,7 +172,7 @@ class SharedPrefsUtil {
     return await setEncrypted(app_uuid_key, uuid);
   }
 
-  Future<String> getUuid() async {
+  Future<String?> getUuid() async {
     return await getEncrypted(app_uuid_key);
   }
 
@@ -331,8 +331,8 @@ class SharedPrefsUtil {
     }
   }
 
-  Future<DateTime> getLockDate() async {
-    String lockDateStr = await get(pin_lock_until);
+  Future<DateTime?> getLockDate() async {
+    String? lockDateStr = await get(pin_lock_until);
     if (lockDateStr == null) {
       return null;
     }
@@ -347,12 +347,12 @@ class SharedPrefsUtil {
     await set(use_legacy_storage, true);
   }
 
-  Future<String> getNinjaAPICache() async {
-    return await get(ninja_api_cache, defaultValue: null);
+  Future<String?> getRepresentativesCache() async {
+    return await get(representatives_cache, defaultValue: null);
   }
 
-  Future<void> setNinjaAPICache(String data) async {
-    await set(ninja_api_cache, data);
+  Future<void> setRepresentativesCache(String data) async {
+    await set(representatives_cache, data);
   }
 
   Future<void> setUseNatricon(bool useNatricon) async {
@@ -372,12 +372,12 @@ class SharedPrefsUtil {
   }
 
   Future<bool> alertIsRead(AlertResponseItem alert) async {
-    int exists = await getWithExpiry("alertread_${alert.id}");
+    int? exists = await getWithExpiry("alertread_${alert.id}");
     return exists == null ? false : true;
   }
 
   Future<bool> shouldShowAlert(AlertResponseItem alert) async {
-    int exists = await getWithExpiry("alert_${alert.id}");
+    int? exists = await getWithExpiry("alert_${alert.id}");
     return exists == null ? true : false;
   }
 

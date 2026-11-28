@@ -15,7 +15,7 @@ import 'package:natrium_wallet_flutter/util/caseconverter.dart';
 import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 
 class TransferManualEntrySheet extends StatefulWidget {
-  final Function validSeedCallback;
+  final Function? validSeedCallback;
 
   TransferManualEntrySheet({this.validSeedCallback}) : super();
 
@@ -23,12 +23,12 @@ class TransferManualEntrySheet extends StatefulWidget {
 }
 
 class _TransferManualEntrySheetState extends State<TransferManualEntrySheet> {
-  FocusNode _seedInputFocusNode;
-  TextEditingController _seedInputController;
+  late FocusNode _seedInputFocusNode;
+  late TextEditingController _seedInputController;
 
   // State constants
-  bool seedIsValid;
-  bool hasError;
+  late bool seedIsValid;
+  late bool hasError;
 
   @override
   void initState() {
@@ -106,7 +106,7 @@ class _TransferManualEntrySheetState extends State<TransferManualEntrySheet> {
                               suffixButton: TextFieldButton(
                                 icon: AppIcons.paste,
                                 onPressed: () async {
-                                  String data = await UserDataUtil.getClipboardText(DataType.SEED);
+                                  String? data = await UserDataUtil.getClipboardText(DataType.SEED);
                                   if (data != null) {
                                     if (mounted) {
                                       _seedInputController.text = data;
@@ -174,8 +174,9 @@ class _TransferManualEntrySheetState extends State<TransferManualEntrySheet> {
                   AppLocalization.of(context).transfer,
                   Dimens.BUTTON_TOP_DIMENS,
                   onPressed: () {
-                    if (NanoSeeds.isValidSeed(_seedInputController.text) && widget.validSeedCallback != null) {
-                      widget.validSeedCallback(_seedInputController.text);
+                    Function? validSeedCallback = widget.validSeedCallback;
+                    if (NanoSeeds.isValidSeed(_seedInputController.text) && validSeedCallback != null) {
+                      validSeedCallback(_seedInputController.text);
                     } else if (mounted) {
                       setState(() {
                         hasError = true;

@@ -27,18 +27,15 @@ import 'package:natrium_wallet_flutter/util/numberutil.dart';
 class AccountDetailsSheet {
   Account account;
   String originalName;
-  TextEditingController _nameController;
-  FocusNode _nameFocusNode;
-  bool deleted;
+  late TextEditingController _nameController;
+  late FocusNode _nameFocusNode;
+  bool deleted = false;
   // Address copied or not
-  bool _addressCopied;
+  bool _addressCopied = false;
   // Timer reference so we can cancel repeated events
-  Timer _addressCopiedTimer;
+  Timer? _addressCopiedTimer;
 
-  AccountDetailsSheet(this.account) {
-    this.originalName = account.name;
-    this.deleted = false;
-  }
+  AccountDetailsSheet(this.account) : originalName = account.name;
 
   Future<bool> _onWillPop() async {
     // Update name if changed and valid
@@ -62,6 +59,10 @@ class AccountDetailsSheet {
         builder: (BuildContext context) {
           return StatefulBuilder(
               builder: (BuildContext context, StateSetter setState) {
+            final String? address = account.address ??
+                (account.selected
+                    ? StateContainer.of(context).wallet!.address
+                    : null);
             return WillPopScope(
                 onWillPop: _onWillPop,
                 child: TapOutsideUnfocus(
@@ -172,19 +173,11 @@ class AccountDetailsSheet {
                             // Address Text
                             Container(
                               margin: EdgeInsets.only(top: 10.0),
-                              child: account.address != null
+                              child: address != null
                                   ? UIUtil.threeLineAddressText(
-                                      context, account.address,
+                                      context, address,
                                       type: ThreeLineAddressTextType.PRIMARY60)
-                                  : account.selected
-                                      ? UIUtil.threeLineAddressText(
-                                          context,
-                                          StateContainer.of(context)
-                                              .wallet
-                                              .address,
-                                          type: ThreeLineAddressTextType
-                                              .PRIMARY60)
-                                      : SizedBox(),
+                                  : SizedBox(),
                             ),
                             // Balance Text
                             (account.balance != null || account.selected)
@@ -209,13 +202,12 @@ class AccountDetailsSheet {
                                           TextSpan(
                                             text:
                                                 NumberUtil.getRawAsUsableString(
-                                                    account.balance == null
-                                                        ? StateContainer.of(
+                                                    account.balance ??
+                                                        StateContainer.of(
                                                                 context)
-                                                            .wallet
+                                                            .wallet!
                                                             .accountBalance
-                                                            .toString()
-                                                        : account.balance),
+                                                            .toString()),
                                             style: TextStyle(
                                               color: StateContainer.of(context)
                                                   .curTheme
@@ -299,15 +291,18 @@ class AccountDetailsSheet {
                                                   .copyAddress,
                                           Dimens.BUTTON_TOP_DIMENS,
                                           onPressed: () {
+                                        final String? accountAddress =
+                                            account.address;
+                                        if (accountAddress == null) {
+                                          return;
+                                        }
                                         Clipboard.setData(new ClipboardData(
-                                            text: account.address));
+                                            text: accountAddress));
                                         setState(() {
                                           // Set copied style
                                           _addressCopied = true;
                                         });
-                                        if (_addressCopiedTimer != null) {
-                                          _addressCopiedTimer.cancel();
-                                        }
+                                        _addressCopiedTimer?.cancel();
                                         _addressCopiedTimer = new Timer(
                                             const Duration(milliseconds: 800),
                                             () {

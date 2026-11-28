@@ -1,7 +1,6 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:barcode_scan/barcode_scan.dart';
 import 'package:keyboard_avoider/keyboard_avoider.dart';
 import 'package:flutter_nano_ffi/flutter_nano_ffi.dart';
 import 'package:natrium_wallet_flutter/appstate_container.dart';
@@ -15,6 +14,7 @@ import 'package:natrium_wallet_flutter/ui/widgets/app_text_field.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/flat_button.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/tap_outside_unfocus.dart';
 import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
+import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 
 class IntroImportSeedPage extends StatefulWidget {
   @override
@@ -36,7 +36,7 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
   bool _seedIsValid = false;
   bool _showSeedError = false;
   bool _mnemonicIsValid = false;
-  String _mnemonicError;
+  String? _mnemonicError;
 
   @override
   Widget build(BuildContext context) {
@@ -202,26 +202,21 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                                   return;
                                                 }
                                                 // Scan QR for seed
-                                                UIUtil.cancelLockEvent();
-                                                BarcodeScanner.scan(
-                                                        StateContainer.of(
-                                                                context)
-                                                            .curTheme
-                                                            .qrScanTheme)
+                                                UserDataUtil.scanQRCode()
                                                     .then((result) {
-                                                  if (result != null &&
-                                                      NanoSeeds.isValidSeed(
-                                                          result)) {
+                                                  if (result == null) {
+                                                    return;
+                                                  }
+                                                  if (NanoSeeds.isValidSeed(
+                                                      result)) {
                                                     _seedInputController.text =
                                                         result;
                                                     setState(() {
                                                       _seedIsValid = true;
                                                     });
-                                                  } else if (result != null &&
-                                                      NanoMnemomics
-                                                          .validateMnemonic(
-                                                              result.split(
-                                                                  ' '))) {
+                                                  } else if (NanoMnemomics
+                                                      .validateMnemonic(result
+                                                          .split(' '))) {
                                                     _mnemonicController.text =
                                                         result;
                                                     _mnemonicFocusNode
@@ -256,23 +251,22 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                                   return;
                                                 }
                                                 Clipboard.getData("text/plain")
-                                                    .then((ClipboardData data) {
-                                                  if (data == null ||
-                                                      data.text == null) {
+                                                    .then((ClipboardData? data) {
+                                                  String? text = data?.text;
+                                                  if (text == null) {
                                                     return;
                                                   } else if (NanoSeeds
-                                                      .isValidSeed(data.text)) {
+                                                      .isValidSeed(text)) {
                                                     _seedInputController.text =
-                                                        data.text;
+                                                        text;
                                                     setState(() {
                                                       _seedIsValid = true;
                                                     });
                                                   } else if (NanoMnemomics
-                                                      .validateMnemonic(data
-                                                          .text
-                                                          .split(' '))) {
+                                                      .validateMnemonic(
+                                                          text.split(' '))) {
                                                     _mnemonicController.text =
-                                                        data.text;
+                                                        text;
                                                     _mnemonicFocusNode
                                                         .unfocus();
                                                     _seedInputFocusNode
@@ -326,7 +320,8 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                               SingleSpaceInputFormatter(),
                                               LowerCaseTextFormatter(),
                                               FilteringTextInputFormatter(
-                                                  RegExp("[a-zA-Z ]")),
+                                                  RegExp("[a-zA-Z ]"),
+                                                  allow: true),
                                             ],
                                             textInputAction:
                                                 TextInputAction.done,
@@ -342,26 +337,21 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                                   return;
                                                 }
                                                 // Scan QR for mnemonic
-                                                UIUtil.cancelLockEvent();
-                                                BarcodeScanner.scan(
-                                                        StateContainer.of(
-                                                                context)
-                                                            .curTheme
-                                                            .qrScanTheme)
+                                                UserDataUtil.scanQRCode()
                                                     .then((result) {
-                                                  if (result != null &&
-                                                      NanoMnemomics
-                                                          .validateMnemonic(
-                                                              result.split(
-                                                                  ' '))) {
+                                                  if (result == null) {
+                                                    return;
+                                                  }
+                                                  if (NanoMnemomics
+                                                      .validateMnemonic(result
+                                                          .split(' '))) {
                                                     _mnemonicController.text =
                                                         result;
                                                     setState(() {
                                                       _mnemonicIsValid = true;
                                                     });
-                                                  } else if (result != null &&
-                                                      NanoSeeds.isValidSeed(
-                                                          result)) {
+                                                  } else if (NanoSeeds
+                                                      .isValidSeed(result)) {
                                                     _seedInputController.text =
                                                         result;
                                                     _mnemonicFocusNode
@@ -398,23 +388,22 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                                   return;
                                                 }
                                                 Clipboard.getData("text/plain")
-                                                    .then((ClipboardData data) {
-                                                  if (data == null ||
-                                                      data.text == null) {
+                                                    .then((ClipboardData? data) {
+                                                  String? text = data?.text;
+                                                  if (text == null) {
                                                     return;
                                                   } else if (NanoMnemomics
-                                                      .validateMnemonic(data
-                                                          .text
-                                                          .split(' '))) {
+                                                      .validateMnemonic(
+                                                          text.split(' '))) {
                                                     _mnemonicController.text =
-                                                        data.text;
+                                                        text;
                                                     setState(() {
                                                       _mnemonicIsValid = true;
                                                     });
                                                   } else if (NanoSeeds
-                                                      .isValidSeed(data.text)) {
+                                                      .isValidSeed(text)) {
                                                     _seedInputController.text =
-                                                        data.text;
+                                                        text;
                                                     _mnemonicFocusNode
                                                         .unfocus();
                                                     _seedInputFocusNode
@@ -441,15 +430,16 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                                 : AppStyles.textStyleParagraph(
                                                     context),
                                             onChanged: (text) {
+                                              String? mnemonicError =
+                                                  _mnemonicError;
                                               if (text.length < 3) {
                                                 setState(() {
                                                   _mnemonicError = null;
                                                 });
-                                              } else if (_mnemonicError !=
+                                              } else if (mnemonicError !=
                                                   null) {
-                                                if (!text.contains(
-                                                    _mnemonicError
-                                                        .split(' ')[0])) {
+                                                if (!text.contains(mnemonicError
+                                                    .split(' ')[0])) {
                                                   setState(() {
                                                     _mnemonicError = null;
                                                   });
@@ -508,9 +498,7 @@ class _IntroImportSeedState extends State<IntroImportSeedPage> {
                                       margin: EdgeInsets.only(top: 5),
                                       child: Text(
                                           !_seedMode
-                                              ? _mnemonicError == null
-                                                  ? ""
-                                                  : _mnemonicError
+                                              ? _mnemonicError ?? ""
                                               : _showSeedError
                                                   ? AppLocalization.of(context)
                                                       .seedInvalid

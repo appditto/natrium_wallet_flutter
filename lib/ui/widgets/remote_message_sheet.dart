@@ -16,7 +16,8 @@ class RemoteMessageSheet extends StatefulWidget {
   final AlertResponseItem alert;
   final bool hasDismissButton;
 
-  RemoteMessageSheet({this.alert, this.hasDismissButton = true}) : super();
+  RemoteMessageSheet({required this.alert, this.hasDismissButton = true})
+      : super();
 
   _RemoteMessageSheetStateState createState() =>
       _RemoteMessageSheetStateState();
@@ -25,6 +26,11 @@ class RemoteMessageSheet extends StatefulWidget {
 class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
   @override
   Widget build(BuildContext context) {
+    final String? title = widget.alert.title;
+    final String? description =
+        widget.alert.longDescription ?? widget.alert.shortDescription;
+    final String? link = widget.alert.link;
+    final int? timestamp = widget.alert.timestamp;
     return SafeArea(
         minimum:
             EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.035),
@@ -91,7 +97,7 @@ class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          widget.alert.timestamp != null
+                          timestamp != null
                               ? Container(
                                   margin: EdgeInsetsDirectional.only(
                                       top: 2, bottom: 6),
@@ -112,7 +118,7 @@ class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
                                   ),
                                   child: Text(
                                     DateTime.fromMillisecondsSinceEpoch(
-                                                widget.alert.timestamp)
+                                                timestamp)
                                             .toUtc()
                                             .toString()
                                             .substring(0, 16) +
@@ -122,26 +128,23 @@ class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
                                   ),
                                 )
                               : SizedBox(),
-                          widget.alert.title != null
+                          title != null
                               ? Container(
                                   margin: EdgeInsetsDirectional.only(
                                       top: 2, bottom: 2),
                                   child: Text(
-                                    widget.alert.title,
+                                    title,
                                     style: AppStyles.remoteMessageCardTitle(
                                         context),
                                   ),
                                 )
                               : SizedBox(),
-                          widget.alert.longDescription != null ||
-                                  widget.alert.shortDescription != null
+                          description != null
                               ? Container(
                                   margin: EdgeInsetsDirectional.only(
                                       top: 2, bottom: 2),
                                   child: Text(
-                                    widget.alert.longDescription != null
-                                        ? widget.alert.longDescription
-                                        : widget.alert.shortDescription,
+                                    description,
                                     style: AppStyles
                                         .remoteMessageCardShortDescription(
                                             context),
@@ -198,7 +201,7 @@ class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
             //A column with Copy Address and Share Address buttons
             Column(
               children: <Widget>[
-                widget.alert.link != null
+                link != null
                     ? Row(
                         children: <Widget>[
                           AppButton.buildAppButton(
@@ -206,8 +209,8 @@ class _RemoteMessageSheetStateState extends State<RemoteMessageSheet> {
                               AppButtonType.PRIMARY,
                               AppLocalization.of(context).readMore,
                               Dimens.BUTTON_TOP_DIMENS, onPressed: () async {
-                            if (await canLaunch(widget.alert.link)) {
-                              await launch(widget.alert.link);
+                            if (await canLaunch(link)) {
+                              await launch(link);
                               await sl
                                   .get<SharedPrefsUtil>()
                                   .markAlertRead(widget.alert);

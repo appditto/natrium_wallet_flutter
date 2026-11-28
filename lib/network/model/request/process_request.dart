@@ -19,12 +19,8 @@ class ProcessRequest extends BaseRequest {
   @JsonKey(name: 'subtype')
   String subType;
 
-  ProcessRequest({String block, bool doWork = true, String subType}) {
-    this.action = Actions.PROCESS;
-    this.block = block;
-    this.doWork = doWork;
-    this.subType = subType;
-  }
+  ProcessRequest({required this.block, this.doWork = true, required this.subType})
+      : action = Actions.PROCESS;
 
   factory ProcessRequest.fromJson(Map<String, dynamic> json) => _$ProcessRequestFromJson(json);
   Map<String, dynamic> toJson() => _$ProcessRequestToJson(this);

@@ -16,7 +16,7 @@ import 'package:natrium_wallet_flutter/model/vault.dart';
 import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
 
 class IntroPasswordOnLaunch extends StatefulWidget {
-  final String seed;
+  final String? seed;
 
   IntroPasswordOnLaunch({this.seed});
   @override
@@ -127,12 +127,13 @@ class _IntroPasswordOnLaunchState extends State<IntroPasswordOnLaunch> {
                           AppButtonType.PRIMARY,
                           AppLocalization.of(context).noSkipButton,
                           Dimens.BUTTON_TOP_DIMENS, onPressed: () async {
-                        if (widget.seed != null) {
-                          await sl.get<Vault>().setSeed(widget.seed);
+                        final String? importedSeed = widget.seed;
+                        if (importedSeed != null) {
+                          await sl.get<Vault>().setSeed(importedSeed);
                           await sl.get<DBHelper>().dropAccounts();
-                          await NanoUtil().loginAccount(widget.seed, context);
+                          await NanoUtil().loginAccount(importedSeed, context);
                           StateContainer.of(context).requestUpdate();
-                          String pin = await Navigator.of(context).push(
+                          String? pin = await Navigator.of(context).push(
                               MaterialPageRoute(
                                   builder: (BuildContext context) {
                             return PinScreen(

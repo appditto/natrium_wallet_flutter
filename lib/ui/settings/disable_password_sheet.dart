@@ -20,10 +20,10 @@ class DisablePasswordSheet extends StatefulWidget {
 }
 
 class _DisablePasswordSheetState extends State<DisablePasswordSheet> {
-  FocusNode passwordFocusNode;
-  TextEditingController passwordController;
+  late FocusNode passwordFocusNode;
+  late TextEditingController passwordController;
 
-  String passwordError;
+  String? passwordError;
 
   @override
   void initState() {
@@ -128,7 +128,7 @@ class _DisablePasswordSheetState extends State<DisablePasswordSheet> {
                           Container(
                             alignment: AlignmentDirectional(0, 0),
                             margin: EdgeInsets.only(top: 3),
-                            child: Text(this.passwordError == null ? "" : passwordError,
+                            child: Text(this.passwordError ?? "",
                                 style: TextStyle(
                                   fontSize: 14.0,
                                   color: StateContainer.of(context).curTheme.primary,
@@ -180,7 +180,7 @@ class _DisablePasswordSheetState extends State<DisablePasswordSheet> {
   }
 
   Future<void> submitAndDecrypt() async {
-    String encryptedSeed = await sl.get<Vault>().getSeed();
+    String? encryptedSeed = await sl.get<Vault>().getSeed();
     if (passwordController.text.isEmpty) {
       if (mounted) {
         setState(() {

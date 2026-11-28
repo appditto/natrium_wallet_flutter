@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:event_taxi/event_taxi.dart';
@@ -43,7 +44,7 @@ class AppAccountsSheet {
 class AppAccountsWidget extends StatefulWidget {
   final List<Account> accounts;
 
-  AppAccountsWidget({Key key, @required this.accounts}) : super(key: key);
+  AppAccountsWidget({Key? key, required this.accounts}) : super(key: key);
 
   @override
   _AppAccountsWidgetState createState() => _AppAccountsWidgetState();
@@ -53,16 +54,14 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
   static const int MAX_ACCOUNTS = 50;
   final GlobalKey expandedKey = GlobalKey();
 
-  bool _addingAccount;
+  bool _addingAccount = false;
   ScrollController _scrollController = new ScrollController();
 
-  StreamSubscription<AccountModifiedEvent> _accountModifiedSub;
-  bool _accountIsChanging;
+  late StreamSubscription<AccountModifiedEvent> _accountModifiedSub;
+  bool _accountIsChanging = false;
 
   Future<bool> _onWillPop() async {
-    if (_accountModifiedSub != null) {
-      _accountModifiedSub.cancel();
-    }
+    _accountModifiedSub.cancel();
     return true;
   }
 
@@ -70,8 +69,6 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
   void initState() {
     super.initState();
     _registerBus();
-    this._addingAccount = false;
-    this._accountIsChanging = false;
   }
 
   @override
@@ -86,9 +83,12 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
     widget.accounts.forEach((account) {
       resp.balances.forEach((address, balance) {
         address = address.replaceAll("xrb_", "nano_");
-        String combinedBalance = (BigInt.tryParse(balance.balance) +
-                BigInt.tryParse(balance.pending))
-            .toString();
+        BigInt? confirmed = BigInt.tryParse(balance.balance ?? "");
+        BigInt? pending = BigInt.tryParse(balance.pending ?? "");
+        if (confirmed == null || pending == null) {
+          return;
+        }
+        String combinedBalance = (confirmed + pending).toString();
         if (account.address == address && combinedBalance != account.balance) {
           sl.get<DBHelper>().updateAccountBalance(account, combinedBalance);
           setState(() {
@@ -132,17 +132,16 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
   }
 
   void _destroyBus() {
-    if (_accountModifiedSub != null) {
-      _accountModifiedSub.cancel();
-    }
+    _accountModifiedSub.cancel();
   }
 
   Future<void> _requestBalances(
       BuildContext context, List<Account> accounts) async {
-    List<String> addresses = List();
+    List<String> addresses = [];
     accounts.forEach((account) {
-      if (account.address != null) {
-        addresses.add(account.address);
+      String? address = account.address;
+      if (address != null) {
+        addresses.add(address);
       }
     });
     try {
@@ -298,8 +297,9 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
                                         (a, b) => a.index.compareTo(b.index));
                                     // Scroll if list is full
                                     if (expandedKey.currentContext != null) {
-                                      RenderBox box = expandedKey.currentContext
-                                          .findRenderObject();
+                                      RenderBox box = expandedKey
+                                          .currentContext!
+                                          .findRenderObject() as RenderBox;
                                       if (widget.accounts.length * 72.0 >=
                                           box.size.height) {
                                         _scrollController.animateTo(
@@ -345,10 +345,18 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
 
   Widget _buildAccountListItem(
       BuildContext context, Account account, StateSetter setState) {
+    final String address = account.address!;
+    final String? balance = account.balance;
+    final List<Widget> actions =
+        _getSlideActionsForAccount(context, account, setState);
     return Slidable(
-      secondaryActions: _getSlideActionsForAccount(context, account, setState),
-      actionExtentRatio: 0.2,
-      actionPane: SlidableStrechActionPane(),
+      useTextDirection: false,
+      dragStartBehavior: DragStartBehavior.start,
+      endActionPane: ActionPane(
+        extentRatio: 0.2 * actions.length,
+        motion: StretchMotion(),
+        children: actions,
+      ),
       child: FlatButton(
           highlightColor: StateContainer.of(context).curTheme.text15,
           splashColor: StateContainer.of(context).curTheme.text15,
@@ -410,15 +418,13 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
                                         height: 64.0,
                                         child: SvgPicture.network(
                                           UIUtil.getNatriconURL(
-                                              account.address,
+                                              address,
                                               StateContainer.of(context)
-                                                  .getNatriconNonce(
-                                                      account.address)),
+                                                  .getNatriconNonce(address)),
                                           key: Key(UIUtil.getNatriconURL(
-                                              account.address,
+                                              address,
                                               StateContainer.of(context)
-                                                  .getNatriconNonce(
-                                                      account.address))),
+                                                  .getNatriconNonce(address))),
                                           placeholderBuilder:
                                               (BuildContext context) =>
                                                   Container(
@@ -506,8 +512,7 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
                                       ),
                                       // Account address
                                       AutoSizeText(
-                                        account.address.substring(0, 12) +
-                                            "...",
+                                        address.substring(0, 12) + "...",
                                         style: TextStyle(
                                           fontFamily: "OverpassMono",
                                           fontWeight: FontWeight.w100,
@@ -534,16 +539,13 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
                                   children: [
                                     // Main balance text
                                     TextSpan(
-                                      text: (account.balance != null
-                                              ? "Ӿ"
-                                              : "") +
-                                          (account.balance != null &&
-                                                  !account.selected
+                                      text: (balance != null ? "Ӿ" : "") +
+                                          (balance != null && !account.selected
                                               ? NumberUtil.getRawAsUsableString(
-                                                  account.balance)
+                                                  balance)
                                               : account.selected
                                                   ? StateContainer.of(context)
-                                                      .wallet
+                                                      .wallet!
                                                       .getAccountBalanceDisplay()
                                                   : ""),
                                       style: TextStyle(
@@ -588,8 +590,9 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
 
   List<Widget> _getSlideActionsForAccount(
       BuildContext context, Account account, StateSetter setState) {
-    List<Widget> _actions = List();
-    _actions.add(SlideAction(
+    List<Widget> _actions = [];
+    _actions.add(CustomSlidableAction(
+        backgroundColor: Colors.transparent,
         child: Container(
           margin: EdgeInsetsDirectional.only(start: 2, top: 1, bottom: 1),
           constraints: BoxConstraints.expand(),
@@ -601,11 +604,12 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
             color: StateContainer.of(context).curTheme.backgroundDark,
           ),
         ),
-        onTap: () {
+        onPressed: (_) {
           AccountDetailsSheet(account).mainBottomSheet(context);
         }));
     if (account.index > 0) {
-      _actions.add(SlideAction(
+      _actions.add(CustomSlidableAction(
+          backgroundColor: Colors.transparent,
           child: Container(
             margin: EdgeInsetsDirectional.only(start: 2, top: 1, bottom: 1),
             constraints: BoxConstraints.expand(),
@@ -617,7 +621,7 @@ class _AppAccountsWidgetState extends State<AppAccountsWidget> {
               color: StateContainer.of(context).curTheme.backgroundDark,
             ),
           ),
-          onTap: () {
+          onPressed: (_) {
             AppDialogs.showConfirmDialog(
                 context,
                 AppLocalization.of(context).hideAccountHeader,

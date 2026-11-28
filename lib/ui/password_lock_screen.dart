@@ -26,10 +26,10 @@ class AppPasswordLockScreen extends StatefulWidget {
 }
 
 class _AppPasswordLockScreenState extends State<AppPasswordLockScreen> {
-  FocusNode enterPasswordFocusNode;
-  TextEditingController enterPasswordController;
+  late FocusNode enterPasswordFocusNode;
+  late TextEditingController enterPasswordController;
 
-  String passwordError;
+  String? passwordError;
 
   @override
   void initState() {
@@ -197,9 +197,7 @@ class _AppPasswordLockScreenState extends State<AppPasswordLockScreen> {
                                     alignment: AlignmentDirectional(0, 0),
                                     margin: EdgeInsets.only(top: 3),
                                     child: Text(
-                                        this.passwordError == null
-                                            ? ""
-                                            : this.passwordError,
+                                        this.passwordError ?? "",
                                         style: TextStyle(
                                           fontSize: 14.0,
                                           color: StateContainer.of(context)

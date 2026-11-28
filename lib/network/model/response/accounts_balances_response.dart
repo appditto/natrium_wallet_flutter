@@ -5,7 +5,7 @@ import 'package:natrium_wallet_flutter/network/model/response/account_balance_it
 part 'accounts_balances_response.g.dart';
 
 /// For running in an isolate, needs to be top-level function
-AccountsBalancesResponse accountsBalancesResponseFromJson(Map<dynamic, dynamic> json) {
+AccountsBalancesResponse accountsBalancesResponseFromJson(Map<String, dynamic> json) {
   return AccountsBalancesResponse.fromJson(json);
 } 
 
@@ -14,7 +14,7 @@ class AccountsBalancesResponse {
   @JsonKey(name:'balances')
   Map<String, AccountBalanceItem> balances;
 
-  AccountsBalancesResponse({this.balances});
+  AccountsBalancesResponse({required this.balances});
 
   factory AccountsBalancesResponse.fromJson(Map<String, dynamic> json) => _$AccountsBalancesResponseFromJson(json);
   Map<String, dynamic> toJson() => _$AccountsBalancesResponseToJson(this);

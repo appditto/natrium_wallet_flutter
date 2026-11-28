@@ -7,13 +7,13 @@ import 'package:natrium_wallet_flutter/ui/widgets/flat_button.dart';
 
 class RemoteMessageCard extends StatefulWidget {
   final AlertResponseItem alert;
-  final Function onPressed;
+  final VoidCallback? onPressed;
   final bool showDesc;
   final bool showTimestamp;
   final bool hasBg;
 
   RemoteMessageCard({
-    this.alert,
+    required this.alert,
     this.onPressed,
     this.showDesc = true,
     this.showTimestamp = true,
@@ -26,6 +26,9 @@ class RemoteMessageCard extends StatefulWidget {
 class _RemoteMessageCardState extends State<RemoteMessageCard> {
   @override
   Widget build(BuildContext context) {
+    final String? title = widget.alert.title;
+    final String? shortDescription = widget.alert.shortDescription;
+    final int? timestamp = widget.alert.timestamp;
     return Container(
       decoration: BoxDecoration(
         color: widget.hasBg
@@ -50,34 +53,32 @@ class _RemoteMessageCardState extends State<RemoteMessageCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              widget.alert.title != null
+              title != null
                   ? Container(
                       margin: EdgeInsetsDirectional.only(
-                        bottom: widget.alert.shortDescription != null &&
-                                (widget.showDesc || widget.alert.title == null)
+                        bottom: shortDescription != null && widget.showDesc
                             ? 4
                             : 0,
                       ),
                       child: Text(
-                        widget.alert.title,
+                        title,
                         style: AppStyles.remoteMessageCardTitle(context),
                       ),
                     )
                   : SizedBox(),
-              widget.alert.shortDescription != null &&
-                      (widget.showDesc || widget.alert.title == null)
+              shortDescription != null && (widget.showDesc || title == null)
                   ? Container(
                       margin: EdgeInsetsDirectional.only(
                         bottom: 4,
                       ),
                       child: Text(
-                        widget.alert.shortDescription,
+                        shortDescription,
                         style: AppStyles.remoteMessageCardShortDescription(
                             context),
                       ),
                     )
                   : SizedBox(),
-              widget.alert.timestamp != null && widget.showTimestamp
+              timestamp != null && widget.showTimestamp
                   ? Container(
                       margin: EdgeInsetsDirectional.only(
                         top: 6,
@@ -95,8 +96,7 @@ class _RemoteMessageCardState extends State<RemoteMessageCard> {
                         ),
                       ),
                       child: Text(
-                        DateTime.fromMillisecondsSinceEpoch(
-                                    widget.alert.timestamp)
+                        DateTime.fromMillisecondsSinceEpoch(timestamp)
                                 .toUtc()
                                 .toString()
                                 .substring(0, 16) +

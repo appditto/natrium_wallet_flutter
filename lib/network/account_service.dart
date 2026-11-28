@@ -14,7 +14,7 @@ import 'package:natrium_wallet_flutter/network/model/response/account_info_respo
 import 'package:natrium_wallet_flutter/service_locator.dart';
 
 import 'package:web_socket_channel/io.dart';
-import 'package:package_info/package_info.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:event_taxi/event_taxi.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:http/http.dart' as http;
@@ -44,7 +44,7 @@ const String _SERVER_ADDRESS = "wss://app.natrium.io";
 const String _SERVER_ADDRESS_HTTP = "https://app.natrium.io/api";
 const String _SERVER_ADDRESS_ALERTS = "https://app.natrium.io/alerts";
 
-Map decodeJson(dynamic src) {
+Map<String, dynamic> decodeJson(dynamic src) {
   return json.decode(src);
 }
 
@@ -53,40 +53,34 @@ class AccountService {
   final Logger log = sl.get<Logger>();
 
   // For all requests we place them on a queue with expiry to be processed sequentially
-  Queue<RequestItem> _requestQueue;
+  Queue<RequestItem> _requestQueue = Queue();
 
   // WS Client
-  IOWebSocketChannel _channel;
+  IOWebSocketChannel? _channel;
 
   // WS connection status
-  bool _isConnected;
-  bool _isConnecting;
-  bool suspended; // When the app explicity closes the connection
+  bool _isConnected = false;
+  bool _isConnecting = false;
+  bool suspended = false; // When the app explicity closes the connection
 
   // Lock instnace for synchronization
-  Lock _lock;
+  Lock _lock = Lock();
 
   // Constructor
   AccountService() {
-    _requestQueue = Queue();
-    _isConnected = false;
-    _isConnecting = false;
-    suspended = false;
-    _lock = Lock();
     initCommunication(unsuspend: true);
   }
 
   // Re-connect handling
   bool _isInRetryState = false;
-  StreamSubscription<dynamic> reconnectStream;
+  StreamSubscription<dynamic>? reconnectStream;
 
   /// Retry up to once per 3 seconds
   Future<void> reconnectToService() async {
     if (_isInRetryState) {
       return;
-    } else if (reconnectStream != null) {
-      reconnectStream.cancel();
     }
+    reconnectStream?.cancel();
     _isInRetryState = true;
     log.d("Retrying connection in 3 seconds...");
     Future<dynamic> delayed = new Future.delayed(new Duration(seconds: 3));
@@ -116,14 +110,17 @@ class AccountService {
 
       _isConnecting = true;
       suspended = false;
-      _channel = new IOWebSocketChannel.connect(_SERVER_ADDRESS,
+      IOWebSocketChannel channel = new IOWebSocketChannel.connect(
+          _SERVER_ADDRESS,
           headers: {'X-Client-Version': packageInfo.buildNumber});
+      channel.ready.ignore();
+      _channel = channel;
       log.d("Connected to service");
       _isConnecting = false;
       _isConnected = true;
       EventTaxiImpl.singleton()
           .fire(ConnStatusEvent(status: ConnectionStatus.CONNECTED));
-      _channel.stream.listen(_onMessageReceived,
+      channel.stream.listen(_onMessageReceived,
           onDone: connectionClosed, onError: connectionClosedError);
     } catch (e) {
       log.e("Error from service ${e.toString()}", error: e);
@@ -159,19 +156,22 @@ class AccountService {
   // Close connection
   void reset({bool suspend = false}) {
     suspended = suspend;
-    if (_channel != null && _channel.sink != null) {
-      _channel.sink.close();
-      _isConnected = false;
-      _isConnecting = false;
+    IOWebSocketChannel? channel = _channel;
+    if (channel == null) {
+      return;
     }
+    channel.sink.close();
+    _isConnected = false;
+    _isConnecting = false;
   }
 
   // Send message
   Future<void> _send(String message) async {
     bool reset = false;
     try {
-      if (_channel != null && _channel.sink != null && _isConnected) {
-        _channel.sink.add(message);
+      IOWebSocketChannel? channel = _channel;
+      if (channel != null && _isConnected) {
+        channel.sink.add(message);
       } else {
         reset = true; // Re-establish connection
       }
@@ -198,7 +198,7 @@ class AccountService {
       _isConnected = true;
       _isConnecting = false;
       //log.d("Received $message");
-      Map msg = await compute(decodeJson, message);
+      Map<String, dynamic> msg = await compute(decodeJson, message);
       // Determine response type
       if (msg.containsKey("uuid") ||
           (msg.containsKey("frontier") &&
@@ -273,7 +273,7 @@ class AccountService {
     if (_requestQueue != null || _requestQueue.length == 0) {
       return false;
     }
-    _requestQueue.forEach((requestItem) {
+    for (RequestItem requestItem in _requestQueue) {
       if (requestItem.request is ProcessRequest) {
         ProcessRequest request = requestItem.request;
         StateBlock block = StateBlock.fromJson(json.decode(request.block));
@@ -281,7 +281,7 @@ class AccountService {
           return true;
         }
       }
-    });
+    }
     return false;
   }
 
@@ -289,7 +289,7 @@ class AccountService {
     if (_requestQueue != null || _requestQueue.length == 0) {
       return false;
     }
-    _requestQueue.forEach((requestItem) {
+    for (RequestItem requestItem in _requestQueue) {
       if (requestItem.request is ProcessRequest) {
         ProcessRequest request = requestItem.request;
         StateBlock block = StateBlock.fromJson(json.decode(request.block));
@@ -297,13 +297,13 @@ class AccountService {
           return true;
         }
       }
-    });
+    }
     return false;
   }
 
   void removeSubscribeHistoryPendingFromQueue() {
     if (_requestQueue != null && _requestQueue.length > 0) {
-      List<RequestItem> toRemove = new List();
+      List<RequestItem> toRemove = [];
       _requestQueue.forEach((requestItem) {
         if ((requestItem.request is SubscribeRequest ||
                 requestItem.request is AccountHistoryRequest ||
@@ -318,17 +318,17 @@ class AccountService {
     }
   }
 
-  RequestItem pop() {
+  RequestItem? pop() {
     return _requestQueue.length > 0 ? _requestQueue.removeFirst() : null;
   }
 
-  RequestItem peek() {
+  RequestItem? peek() {
     return _requestQueue.length > 0 ? _requestQueue.first : null;
   }
 
   /// Clear entire queue, except for AccountsBalancesRequest
   void clearQueue() {
-    List<RequestItem> reQueue = List();
+    List<RequestItem> reQueue = [];
     _requestQueue.forEach((requestItem) {
       if (requestItem.request is AccountsBalancesRequest) {
         reQueue.add(requestItem);
@@ -351,7 +351,7 @@ class AccountService {
         headers: {'Content-type': 'application/json'},
         body: json.encode(request.toJson()));
     try {
-      Map decoded = json.decode(response.body);
+      Map<String, dynamic> decoded = json.decode(response.body);
       if (decoded.containsKey("error")) {
         return ErrorResponse.fromJson(decoded);
       }
@@ -375,7 +375,7 @@ class AccountService {
   }
 
   Future<PendingResponse> getPending(String account, int count,
-      {String threshold, bool includeActive = false}) async {
+      {String? threshold, bool includeActive = false}) async {
     threshold = threshold ?? BigInt.from(10).pow(24).toString();
     PendingRequest request = PendingRequest(
         account: account,
@@ -456,7 +456,7 @@ class AccountService {
 
     // Update data on our next pending request
     receiveBlock.representative = previousBlock.representative;
-    receiveBlock.setBalance(previousBlock.balance);
+    receiveBlock.setBalance(previousBlock.balance!);
     await receiveBlock.sign(privKey);
 
     // Process
@@ -484,7 +484,7 @@ class AccountService {
 
     // Update data on our next pending request
     sendBlock.representative = previousBlock.representative;
-    sendBlock.setBalance(previousBlock.balance);
+    sendBlock.setBalance(previousBlock.balance!);
     await sendBlock.sign(privKey);
 
     // Process
@@ -496,7 +496,7 @@ class AccountService {
 
   Future<ProcessResponse> requestOpen(
       String balance, String link, String account, String privKey,
-      {String representative}) async {
+      {String? representative}) async {
     representative =
         representative ?? await sl.get<SharedPrefsUtil>().getRepresentative();
     StateBlock openBlock = StateBlock(
@@ -530,12 +530,7 @@ class AccountService {
         account: account,
         privKey: privKey);
 
-    BlockInfoItem previousInfo = await requestBlockInfo(previous);
-    StateBlock previousBlock =
-        StateBlock.fromJson(json.decode(previousInfo.contents));
-
-    // Update data on our next pending request
-    chgBlock.setBalance(previousBlock.balance);
+    await requestBlockInfo(previous);
     await chgBlock.sign(privKey);
 
     // Process
@@ -545,7 +540,7 @@ class AccountService {
     return await requestProcess(processRequest);
   }
 
-  Future<AlertResponseItem> getAlert(String lang) async {
+  Future<AlertResponseItem?> getAlert(String lang) async {
     http.Response response = await http.get(
         Uri.parse(_SERVER_ADDRESS_ALERTS + "/" + lang),
         headers: {"Accept": "application/json"});

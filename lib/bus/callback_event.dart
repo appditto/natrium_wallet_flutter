@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/network/model/response/callback_response.
 class CallbackEvent implements Event {
   final CallbackResponse response;
 
-  CallbackEvent({this.response});
+  CallbackEvent({required this.response});
 }

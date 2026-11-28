@@ -7,19 +7,19 @@ part 'account_balance_item.g.dart';
 @JsonSerializable()
 class AccountBalanceItem {
   @JsonKey(name:"balance")
-  String balance;
+  String? balance;
 
   @JsonKey(name: "pending")
-  String pending;
+  String? pending;
 
-  @JsonKey(ignore: true)
-  String privKey;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  String? privKey;
 
-  @JsonKey(ignore: true)
-  String frontier;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  String? frontier;
 
-  @JsonKey(ignore: true)
-  PendingResponse pendingResponse;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  PendingResponse? pendingResponse;
 
   AccountBalanceItem({this.balance, this.pending, this.privKey, this.frontier, this.pendingResponse});
 

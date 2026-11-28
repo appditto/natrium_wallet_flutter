@@ -15,11 +15,11 @@ class AccountHistoryRequest extends BaseRequest {
   @JsonKey(name:'count', includeIfNull: false)
   int count;
 
-  AccountHistoryRequest({String action, String account, int count}):super() {
-    this.action = Actions.ACCOUNT_HISTORY;
-    this.account = account ?? "";
-    this.count = count ?? 3000;
-  }
+  AccountHistoryRequest({String? action, String? account, int? count})
+      : action = Actions.ACCOUNT_HISTORY,
+        account = account ?? "",
+        count = count ?? 3000,
+        super();
 
   factory AccountHistoryRequest.fromJson(Map<String, dynamic> json) => _$AccountHistoryRequestFromJson(json);
   Map<String, dynamic> toJson() => _$AccountHistoryRequestToJson(this);

@@ -28,10 +28,10 @@ class MantaUtil {
       // Validate account balance and destination as valid
       Destination dest = paymentRequest.destinations[0];
       String rawAmountStr = NumberUtil.getAmountAsRaw(dest.amount.toString());
-      BigInt rawAmount = BigInt.tryParse(rawAmountStr);
+      BigInt? rawAmount = BigInt.tryParse(rawAmountStr);
       if (!Address(dest.destination_address).isValid()) {
         UIUtil.showSnackbar(AppLocalization.of(context).qrInvalidAddress, context);
-      } else if (rawAmount == null || rawAmount > StateContainer.of(context).wallet.accountBalance) {
+      } else if (rawAmount == null || rawAmount > StateContainer.of(context).wallet!.accountBalance) {
         UIUtil.showSnackbar(AppLocalization.of(context).insufficientBalance, context);
       } else if (rawAmount < BigInt.from(10).pow(24)) {
         UIUtil.showSnackbar(AppLocalization.of(context).minimumSend.replaceAll("%1", "0.000001"), context);

@@ -7,7 +7,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:natrium_wallet_flutter/app_icons.dart';
 import 'package:natrium_wallet_flutter/themes.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share/share.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:natrium_wallet_flutter/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,30 +23,31 @@ import 'package:flare_flutter/flare_actor.dart';
 class ReceiveSheet extends StatefulWidget {
   final Widget qrWidget;
 
-  ReceiveSheet({this.qrWidget}) : super();
+  ReceiveSheet({required this.qrWidget}) : super();
 
   _ReceiveSheetStateState createState() => _ReceiveSheetStateState();
 }
 
 class _ReceiveSheetStateState extends State<ReceiveSheet> {
-  GlobalKey shareCardKey;
-  ByteData shareImageData;
+  late GlobalKey shareCardKey;
+  ByteData? shareImageData;
 
   // Address copied items
   // Current state references
-  bool _showShareCard;
-  bool _addressCopied;
+  late bool _showShareCard;
+  late bool _addressCopied;
   // Timer reference so we can cancel repeated events
-  Timer _addressCopiedTimer;
+  Timer? _addressCopiedTimer;
 
-  Future<Uint8List> _capturePng() async {
-    if (shareCardKey != null && shareCardKey.currentContext != null) {
+  Future<Uint8List?> _capturePng() async {
+    BuildContext? shareCardContext = shareCardKey.currentContext;
+    if (shareCardContext != null) {
       RenderRepaintBoundary boundary =
-          shareCardKey.currentContext.findRenderObject();
+          shareCardContext.findRenderObject() as RenderRepaintBoundary;
       ui.Image image = await boundary.toImage(pixelRatio: 5.0);
-      ByteData byteData =
+      ByteData? byteData =
           await image.toByteData(format: ui.ImageByteFormat.png);
-      return byteData.buffer.asUint8List();
+      return byteData?.buffer.asUint8List();
     } else {
       return null;
     }
@@ -96,7 +97,7 @@ class _ReceiveSheetStateState extends State<ReceiveSheet> {
                     Container(
                       margin: EdgeInsets.only(top: 15.0),
                       child: UIUtil.threeLineAddressText(
-                          context, StateContainer.of(context).wallet.address,
+                          context, StateContainer.of(context).wallet!.address!,
                           type: ThreeLineAddressTextType.PRIMARY60),
                     ),
                   ],
@@ -326,14 +327,12 @@ class _ReceiveSheetStateState extends State<ReceiveSheet> {
                             : AppLocalization.of(context).copyAddress,
                         Dimens.BUTTON_TOP_DIMENS, onPressed: () {
                       Clipboard.setData(new ClipboardData(
-                          text: StateContainer.of(context).wallet.address));
+                          text: StateContainer.of(context).wallet!.address!));
                       setState(() {
                         // Set copied style
                         _addressCopied = true;
                       });
-                      if (_addressCopiedTimer != null) {
-                        _addressCopiedTimer.cancel();
-                      }
+                      _addressCopiedTimer?.cancel();
                       _addressCopiedTimer =
                           new Timer(const Duration(milliseconds: 800), () {
                         setState(() {
@@ -353,7 +352,7 @@ class _ReceiveSheetStateState extends State<ReceiveSheet> {
                         Dimens.BUTTON_BOTTOM_DIMENS,
                         disabled: _showShareCard, onPressed: () {
                       String receiveCardFileName =
-                          "share_${StateContainer.of(context).wallet.address}.png";
+                          "share_${StateContainer.of(context).wallet!.address}.png";
                       getApplicationDocumentsDirectory().then((directory) {
                         String filePath =
                             "${directory.path}/$receiveCardFileName";
@@ -367,10 +366,11 @@ class _ReceiveSheetStateState extends State<ReceiveSheet> {
                               if (byteData != null) {
                                 f.writeAsBytes(byteData).then((file) {
                                   UIUtil.cancelLockEvent();
-                                  Share.shareFile(file,
+                                  SharePlus.instance.share(ShareParams(
+                                      files: [XFile(file.path)],
                                       text: StateContainer.of(context)
-                                          .wallet
-                                          .address);
+                                          .wallet!
+                                          .address));
                                 });
                               } else {
                                 // TODO - show a something went wrong message

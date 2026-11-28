@@ -8,7 +8,7 @@ import 'package:logger/logger.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/sheet_util.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:share/share.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:natrium_wallet_flutter/service_locator.dart';
 import 'package:natrium_wallet_flutter/dimens.dart';
@@ -40,14 +40,14 @@ class ContactsList extends StatefulWidget {
 class _ContactsListState extends State<ContactsList> {
   final Logger log = sl.get<Logger>();
 
-  List<Contact> _contacts;
-  String documentsDirectory;
+  late List<Contact> _contacts;
+  String? documentsDirectory;
   @override
   void initState() {
     super.initState();
     _registerBus();
     // Initial contacts list
-    _contacts = List();
+    _contacts = [];
     getApplicationDocumentsDirectory().then((directory) {
       documentsDirectory = directory.path;
       setState(() {
@@ -59,17 +59,13 @@ class _ContactsListState extends State<ContactsList> {
 
   @override
   void dispose() {
-    if (_contactAddedSub != null) {
-      _contactAddedSub.cancel();
-    }
-    if (_contactRemovedSub != null) {
-      _contactRemovedSub.cancel();
-    }
+    _contactAddedSub.cancel();
+    _contactRemovedSub.cancel();
     super.dispose();
   }
 
-  StreamSubscription<ContactAddedEvent> _contactAddedSub;
-  StreamSubscription<ContactRemovedEvent> _contactRemovedSub;
+  late StreamSubscription<ContactAddedEvent> _contactAddedSub;
+  late StreamSubscription<ContactRemovedEvent> _contactRemovedSub;
 
   void _registerBus() {
     // Contact added bus event
@@ -119,7 +115,7 @@ class _ContactsListState extends State<ContactsList> {
           AppLocalization.of(context).noContactsExport, context);
       return;
     }
-    List<Map<String, dynamic>> jsonList = List();
+    List<Map<String, dynamic>> jsonList = [];
     contacts.forEach((contact) {
       jsonList.add(contact.toJson());
     });
@@ -130,17 +126,22 @@ class _ContactsListState extends State<ContactsList> {
     File contactsFile = File("${baseDirectory.path}/$filename");
     await contactsFile.writeAsString(json.encode(jsonList));
     UIUtil.cancelLockEvent();
-    Share.shareFile(contactsFile);
+    SharePlus.instance.share(ShareParams(files: [XFile(contactsFile.path)]));
   }
 
   Future<void> _importContacts() async {
     UIUtil.cancelLockEvent();
-    FilePickerResult result = await FilePicker.platform.pickFiles(
-        allowMultiple: false,
+    PlatformFile? result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ["txt"]);
     if (result != null) {
-      File f = File(result.files.single.path);
+      String? path = result.path;
+      if (path == null) {
+        UIUtil.showSnackbar(
+            AppLocalization.of(context).contactsImportErr, context);
+        return;
+      }
+      File f = File(path);
       if (!await f.exists()) {
         UIUtil.showSnackbar(
             AppLocalization.of(context).contactsImportErr, context);
@@ -149,8 +150,8 @@ class _ContactsListState extends State<ContactsList> {
       try {
         String contents = await f.readAsString();
         Iterable contactsJson = json.decode(contents);
-        List<Contact> contacts = List();
-        List<Contact> contactsToAdd = List();
+        List<Contact> contacts = [];
+        List<Contact> contactsToAdd = [];
         contactsJson.forEach((contact) {
           contacts.add(Contact.fromJson(contact));
         });
@@ -400,8 +401,9 @@ class _ContactsListState extends State<ContactsList> {
   Widget buildSingleContact(BuildContext context, Contact contact) {
     return FlatButton(
       onPressed: () {
-        ContactDetailsSheet(contact, documentsDirectory)
-            .mainBottomSheet(context);
+        String? directory = documentsDirectory;
+        if (directory == null) return;
+        ContactDetailsSheet(contact, directory).mainBottomSheet(context);
       },
       padding: EdgeInsets.all(0.0),
       child: Column(children: <Widget>[
@@ -459,7 +461,7 @@ class _ContactsListState extends State<ContactsList> {
                           style: AppStyles.textStyleSettingItemHeader(context)),
                       //Contact address
                       Text(
-                        Address(contact.address).getShortString(),
+                        Address(contact.address).getShortString() ?? "",
                         style: AppStyles.textStyleTransactionAddress(context),
                       ),
                     ],

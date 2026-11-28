@@ -5,9 +5,9 @@ part 'error_response.g.dart';
 @JsonSerializable()
 class ErrorResponse {
   @JsonKey(name:'error')
-  String error;
+  String? error;
 
-  ErrorResponse({String error}) {
+  ErrorResponse({String? error}) {
     this.error = error;
   }
 

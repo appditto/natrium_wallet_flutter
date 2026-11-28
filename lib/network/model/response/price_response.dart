@@ -2,22 +2,22 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'price_response.g.dart';
 
-int _toInt(String v) => int.tryParse(v);
+int? _toInt(String v) => int.tryParse(v);
 
-double _toDouble(v) {
+double? _toDouble(v) {
   return double.tryParse(v.toString());
 }
 
 @JsonSerializable()
 class PriceResponse {
   @JsonKey(name:'currency')
-  String currency;
+  String? currency;
 
   @JsonKey(name:'price', fromJson:_toDouble)
-  double price;
+  double? price;
 
   @JsonKey(name:'btc', fromJson:_toDouble)
-  double btcPrice;
+  double? btcPrice;
 
   PriceResponse();
 

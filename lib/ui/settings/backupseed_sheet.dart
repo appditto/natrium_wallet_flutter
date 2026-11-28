@@ -17,17 +17,15 @@ import 'package:natrium_wallet_flutter/ui/widgets/flat_button.dart';
 
 class AppSeedBackupSheet {
   String _seed;
-  List<String> _mnemonic;
-  List<String> mnemonic;
-  bool showMnemonic;
-  bool _seedCopied;
-  Timer _seedCopiedTimer;
-  bool _mnemonicCopied;
-  Timer _mnemonicCopiedTimer;
+  late List<String> _mnemonic;
+  List<String>? mnemonic;
+  bool? showMnemonic;
+  bool _seedCopied = false;
+  Timer? _seedCopiedTimer;
+  bool _mnemonicCopied = false;
+  Timer? _mnemonicCopiedTimer;
 
-  AppSeedBackupSheet(String seed) {
-    this._seed = seed;
-  }
+  AppSeedBackupSheet(String seed) : _seed = seed;
 
   mainBottomSheet(BuildContext context) {
     _seedCopied = false;
@@ -179,9 +177,7 @@ class AppSeedBackupSheet {
                                     // Set copied style
                                     _mnemonicCopied = true;
                                   });
-                                  if (_mnemonicCopiedTimer != null) {
-                                    _mnemonicCopiedTimer.cancel();
-                                  }
+                                  _mnemonicCopiedTimer?.cancel();
                                   _mnemonicCopiedTimer = new Timer(
                                       const Duration(milliseconds: 1000), () {
                                     try {
@@ -211,9 +207,7 @@ class AppSeedBackupSheet {
                                     // Set copied style
                                     _seedCopied = true;
                                   });
-                                  if (_seedCopiedTimer != null) {
-                                    _seedCopiedTimer.cancel();
-                                  }
+                                  _seedCopiedTimer?.cancel();
                                   _seedCopiedTimer = new Timer(
                                       const Duration(milliseconds: 1000), () {
                                     setState(() {

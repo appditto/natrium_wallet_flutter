@@ -35,7 +35,7 @@ class ContactDetailsSheet {
   // State variables
   bool _addressCopied = false;
   // Timer reference so we can cancel repeated events
-  Timer _addressCopiedTimer;
+  Timer? _addressCopiedTimer;
 
   mainBottomSheet(BuildContext context) {
     AppSheets.showAppHeightEightSheet(
@@ -238,9 +238,7 @@ class ContactDetailsSheet {
                                 setState(() {
                                   _addressCopied = true;
                                 });
-                                if (_addressCopiedTimer != null) {
-                                  _addressCopiedTimer.cancel();
-                                }
+                                _addressCopiedTimer?.cancel();
                                 _addressCopiedTimer = new Timer(
                                     const Duration(milliseconds: 800), () {
                                   setState(() {
@@ -306,7 +304,7 @@ class ContactDetailsSheet {
                                   AppLocalization.of(context).send,
                                   Dimens.BUTTON_TOP_DIMENS,
                                   disabled: StateContainer.of(context)
-                                          .wallet
+                                          .wallet!
                                           .accountBalance ==
                                       BigInt.zero, onPressed: () {
                                 Navigator.of(context).pop();

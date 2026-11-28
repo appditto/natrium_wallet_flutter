@@ -4,7 +4,8 @@ import 'package:event_taxi/event_taxi.dart';
 import 'package:http/http.dart' as http;
 import 'package:oktoast/oktoast.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_webview_plugin/flutter_webview_plugin.dart';
+import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:natrium_wallet_flutter/appstate_container.dart';
 import 'package:natrium_wallet_flutter/styles.dart';
 import 'package:natrium_wallet_flutter/localization.dart';
@@ -17,7 +18,7 @@ enum OneLineAddressTextType { PRIMARY60, PRIMARY, SUCCESS }
 class UIUtil {
   static Widget threeLineAddressText(BuildContext context, String address,
       {ThreeLineAddressTextType type = ThreeLineAddressTextType.PRIMARY,
-      String contactName}) {
+      String? contactName}) {
     String stringPartOne = address.substring(0, 12);
     String stringPartTwo = address.substring(12, 22);
     String stringPartThree = address.substring(22, 44);
@@ -326,7 +327,7 @@ class UIUtil {
   }
 
   static Widget threeLineSeedText(BuildContext context, String address,
-      {TextStyle textStyle}) {
+      {TextStyle? textStyle}) {
     textStyle = textStyle ?? AppStyles.textStyleSeed(context);
     String stringPartOne = address.substring(0, 22);
     String stringPartTwo = address.substring(22, 44);
@@ -351,12 +352,13 @@ class UIUtil {
 
   static Widget showBlockExplorerWebview(BuildContext context, String hash) {
     cancelLockEvent();
-    return WebviewScaffold(
+    return _WebviewScaffold(
       url: AppLocalization.of(context).getBlockExplorerUrl(
           hash, StateContainer.of(context).curBlockExplorer),
       appBar: new AppBar(
         backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
-        brightness: StateContainer.of(context).curTheme.brightness,
+        systemOverlayStyle: _overlayStyleFor(
+            StateContainer.of(context).curTheme.brightness),
         iconTheme:
             IconThemeData(color: StateContainer.of(context).curTheme.text),
       ),
@@ -365,12 +367,13 @@ class UIUtil {
 
   static Widget showAccountWebview(BuildContext context, String account) {
     cancelLockEvent();
-    return WebviewScaffold(
+    return _WebviewScaffold(
       url: AppLocalization.of(context).getAccountExplorerUrl(
           account, StateContainer.of(context).curBlockExplorer),
       appBar: new AppBar(
         backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
-        brightness: StateContainer.of(context).curTheme.brightness,
+        systemOverlayStyle: _overlayStyleFor(
+            StateContainer.of(context).curTheme.brightness),
         iconTheme:
             IconThemeData(color: StateContainer.of(context).curTheme.text),
       ),
@@ -379,16 +382,23 @@ class UIUtil {
 
   static Widget showWebview(BuildContext context, String url) {
     cancelLockEvent();
-    return WebviewScaffold(
+    return _WebviewScaffold(
       resizeToAvoidBottomInset: Platform.isAndroid,
       url: url,
       appBar: new AppBar(
         backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
-        brightness: StateContainer.of(context).curTheme.brightness,
+        systemOverlayStyle: _overlayStyleFor(
+            StateContainer.of(context).curTheme.brightness),
         iconTheme:
             IconThemeData(color: StateContainer.of(context).curTheme.text),
       ),
     );
+  }
+
+  static SystemUiOverlayStyle _overlayStyleFor(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
   }
 
   static double drawerWidth(BuildContext context) {
@@ -431,13 +441,11 @@ class UIUtil {
     );
   }
 
-  static StreamSubscription<dynamic> _lockDisableSub;
+  static StreamSubscription<dynamic>? _lockDisableSub;
 
   static Future<void> cancelLockEvent() async {
     // Cancel auto-lock event, usually if we are launching another intent
-    if (_lockDisableSub != null) {
-      _lockDisableSub.cancel();
-    }
+    _lockDisableSub?.cancel();
     EventTaxiImpl.singleton().fire(DisableLockTimeoutEvent(disable: true));
     Future<dynamic> delayed = Future.delayed(Duration(seconds: 10));
     delayed.then((_) {
@@ -455,8 +463,43 @@ class UIUtil {
       return false;
   }
 
-  static String getNatriconURL(String address, String nonce) {
+  static String getNatriconURL(String? address, String? nonce) {
     String adjustedNonce = nonce == null || nonce == "" ? "" : "&nonce=$nonce";
     return "https://natricon.com/api/v1/nano?svc=natrium&outline=true&outlineColor=white&address=$address$adjustedNonce";
+  }
+}
+
+class _WebviewScaffold extends StatefulWidget {
+  final String url;
+  final PreferredSizeWidget appBar;
+  final bool resizeToAvoidBottomInset;
+
+  const _WebviewScaffold(
+      {required this.url,
+      required this.appBar,
+      this.resizeToAvoidBottomInset = false});
+
+  @override
+  _WebviewScaffoldState createState() => _WebviewScaffoldState();
+}
+
+class _WebviewScaffoldState extends State<_WebviewScaffold> {
+  late WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController();
+    _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    _controller.loadRequest(Uri.parse(widget.url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+      appBar: widget.appBar,
+      body: WebViewWidget(controller: _controller),
+    );
   }
 }

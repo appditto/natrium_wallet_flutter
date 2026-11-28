@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/model/db/contact.dart';
 class ContactRemovedEvent implements Event {
   final Contact contact;
 
-  ContactRemovedEvent({this.contact});
+  ContactRemovedEvent({required this.contact});
 }

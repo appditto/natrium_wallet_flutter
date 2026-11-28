@@ -37,12 +37,12 @@ import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 
 class SendSheet extends StatefulWidget {
   final AvailableCurrency localCurrency;
-  final Contact contact;
-  final String address;
-  final String quickSendAmount;
+  final Contact? contact;
+  final String? address;
+  final String? quickSendAmount;
 
   SendSheet(
-      {@required this.localCurrency,
+      {required this.localCurrency,
       this.contact,
       this.address,
       this.quickSendAmount})
@@ -56,20 +56,20 @@ enum AddressStyle { TEXT60, TEXT90, PRIMARY }
 class _SendSheetState extends State<SendSheet> {
   final Logger log = sl.get<Logger>();
 
-  FocusNode _sendAddressFocusNode;
-  TextEditingController _sendAddressController;
-  FocusNode _sendAmountFocusNode;
-  TextEditingController _sendAmountController;
+  late FocusNode _sendAddressFocusNode;
+  late TextEditingController _sendAddressController;
+  late FocusNode _sendAmountFocusNode;
+  late TextEditingController _sendAmountController;
 
   // States
-  AddressStyle _sendAddressStyle;
-  String _amountHint = "";
-  String _addressHint = "";
+  late AddressStyle _sendAddressStyle;
+  String? _amountHint = "";
+  String? _addressHint = "";
   String _amountValidationText = "";
   String _addressValidationText = "";
-  String quickSendAmount;
-  List<Contact> _contacts;
-  bool animationOpen;
+  String? quickSendAmount;
+  late List<Contact> _contacts;
+  late bool animationOpen;
   // Used to replace address textfield with colorized TextSpan
   bool _addressValidAndUnfocused = false;
   // Set to true when a contact is being entered
@@ -81,9 +81,10 @@ class _SendSheetState extends State<SendSheet> {
   bool _localCurrencyMode = false;
   String _lastLocalCurrencyAmount = "";
   String _lastCryptoAmount = "";
-  NumberFormat _localCurrencyFormat;
+  late NumberFormat _localCurrencyFormat;
+  static const int _rawDecimalDigits = 30;
 
-  String _rawAmount;
+  String? _rawAmount;
 
   @override
   void initState() {
@@ -93,19 +94,21 @@ class _SendSheetState extends State<SendSheet> {
     _sendAmountController = TextEditingController();
     _sendAddressController = TextEditingController();
     _sendAddressStyle = AddressStyle.TEXT60;
-    _contacts = List();
+    _contacts = [];
     quickSendAmount = widget.quickSendAmount;
     this.animationOpen = false;
-    if (widget.contact != null) {
+    Contact? contact = widget.contact;
+    String? address = widget.address;
+    if (contact != null) {
       // Setup initial state for contact pre-filled
-      _sendAddressController.text = widget.contact.name;
+      _sendAddressController.text = contact.name;
       _isContact = true;
       _showContactButton = false;
       _pasteButtonVisible = false;
       _sendAddressStyle = AddressStyle.PRIMARY;
-    } else if (widget.address != null) {
+    } else if (address != null) {
       // Setup initial state with prefilled address
-      _sendAddressController.text = widget.address;
+      _sendAddressController.text = address;
       _showContactButton = false;
       _pasteButtonVisible = false;
       _sendAddressStyle = AddressStyle.TEXT90;
@@ -114,10 +117,11 @@ class _SendSheetState extends State<SendSheet> {
     // On amount focus change
     _sendAmountFocusNode.addListener(() {
       if (_sendAmountFocusNode.hasFocus) {
-        if (_rawAmount != null) {
+        String? rawAmount = _rawAmount;
+        if (rawAmount != null) {
           setState(() {
             _sendAmountController.text =
-                NumberUtil.getRawAsUsableString(_rawAmount).replaceAll(",", "");
+                NumberUtil.getRawAsUsableString(rawAmount).replaceAll(",", "");
             _rawAmount = null;
           });
         }
@@ -176,9 +180,10 @@ class _SendSheetState extends State<SendSheet> {
         locale: widget.localCurrency.getLocale().toString(),
         symbol: widget.localCurrency.getCurrencySymbol());
     // Set quick send amount
-    if (quickSendAmount != null) {
+    String? quickSend = quickSendAmount;
+    if (quickSend != null) {
       _sendAmountController.text =
-          NumberUtil.getRawAsUsableString(quickSendAmount).replaceAll(",", "");
+          NumberUtil.getRawAsUsableString(quickSend).replaceAll(",", "");
     }
   }
 
@@ -277,7 +282,7 @@ class _SendSheetState extends State<SendSheet> {
             Container(
               margin: EdgeInsets.symmetric(horizontal: 30),
               child: OneOrThreeLineAddressText(
-                  address: StateContainer.of(context).wallet.address,
+                  address: StateContainer.of(context).wallet!.address!,
                   type: AddressTextType.PRIMARY60),
             ),
             // A main container that holds everything
@@ -338,18 +343,19 @@ class _SendSheetState extends State<SendSheet> {
                                               TextSpan(
                                                 text: _localCurrencyMode
                                                     ? StateContainer.of(context)
-                                                        .wallet
+                                                        .wallet!
                                                         .getLocalCurrencyPrice(
                                                             StateContainer.of(
                                                                     context)
                                                                 .curCurrency,
                                                             locale: StateContainer
-                                                                    .of(context)
-                                                                .currencyLocale)
+                                                                        .of(context)
+                                                                    .currencyLocale ??
+                                                                "en_US")
                                                     : "Ӿ" +
                                                         StateContainer.of(
                                                                 context)
-                                                            .wallet
+                                                            .wallet!
                                                             .getAccountBalanceDisplay(),
                                                 style: TextStyle(
                                                   color:
@@ -535,10 +541,9 @@ class _SendSheetState extends State<SendSheet> {
                                       amountRaw: _localCurrencyMode
                                           ? NumberUtil.getAmountAsRaw(
                                               _convertLocalCurrencyToCrypto())
-                                          : _rawAmount == null
-                                              ? NumberUtil.getAmountAsRaw(
-                                                  _sendAmountController.text)
-                                              : _rawAmount,
+                                          : _rawAmount ??
+                                              NumberUtil.getAmountAsRaw(
+                                                  _sendAmountController.text),
                                       destination: contact.address,
                                       contactName: contact.name,
                                       maxSend: _isMaxSend(),
@@ -554,10 +559,9 @@ class _SendSheetState extends State<SendSheet> {
                                   amountRaw: _localCurrencyMode
                                       ? NumberUtil.getAmountAsRaw(
                                           _convertLocalCurrencyToCrypto())
-                                      : _rawAmount == null
-                                          ? NumberUtil.getAmountAsRaw(
-                                              _sendAmountController.text)
-                                          : _rawAmount,
+                                      : _rawAmount ??
+                                          NumberUtil.getAmountAsRaw(
+                                              _sendAmountController.text),
                                   destination: _sendAddressController.text,
                                   maxSend: _isMaxSend(),
                                   localCurrency: _localCurrencyMode
@@ -576,7 +580,7 @@ class _SendSheetState extends State<SendSheet> {
                           AppLocalization.of(context).scanQrCode,
                           Dimens.BUTTON_BOTTOM_DIMENS, onPressed: () async {
                         UIUtil.cancelLockEvent();
-                        String scanResult = await UserDataUtil.getQRData(
+                        String? scanResult = await UserDataUtil.getQRData(
                             DataType.MANTA_ADDRESS, context);
                         if (scanResult == null) {
                           UIUtil.showSnackbar(
@@ -610,10 +614,17 @@ class _SendSheetState extends State<SendSheet> {
                         } else {
                           // Is a URI
                           Address address = Address(scanResult);
+                          String? scannedAddress = address.address;
+                          if (scannedAddress == null) {
+                            UIUtil.showSnackbar(
+                                AppLocalization.of(context).qrInvalidAddress,
+                                context);
+                            return;
+                          }
                           // See if this address belongs to a contact
-                          Contact contact = await sl
+                          Contact? contact = await sl
                               .get<DBHelper>()
-                              .getContactWithAddress(address.address);
+                              .getContactWithAddress(scannedAddress);
                           if (contact == null) {
                             // Not a contact
                             if (mounted) {
@@ -624,7 +635,7 @@ class _SendSheetState extends State<SendSheet> {
                                 _pasteButtonVisible = false;
                                 _showContactButton = false;
                               });
-                              _sendAddressController.text = address.address;
+                              _sendAddressController.text = scannedAddress;
                               _sendAddressFocusNode.unfocus();
                               setState(() {
                                 _addressValidAndUnfocused = true;
@@ -644,10 +655,11 @@ class _SendSheetState extends State<SendSheet> {
                             }
                           }
                           // If amount is present, fill it and go to SendConfirm
-                          if (address.amount != null) {
+                          String? scannedAmount = address.amount;
+                          if (scannedAmount != null) {
                             bool hasError = false;
-                            BigInt amountBigInt =
-                                BigInt.tryParse(address.amount);
+                            BigInt? amountBigInt =
+                                BigInt.tryParse(scannedAmount);
                             if (amountBigInt != null &&
                                 amountBigInt < BigInt.from(10).pow(24)) {
                               hasError = true;
@@ -660,24 +672,24 @@ class _SendSheetState extends State<SendSheet> {
                               toggleLocalCurrency();
                               _sendAmountController.text =
                                   NumberUtil.getRawAsUsableString(
-                                      address.amount);
+                                      scannedAmount);
                             } else if (mounted) {
                               setState(() {
-                                _rawAmount = address.amount;
+                                _rawAmount = scannedAmount;
                                 // If raw amount has more precision than we support show a special indicator
-                                if (NumberUtil.getRawAsUsableString(_rawAmount)
+                                if (NumberUtil.getRawAsUsableString(scannedAmount)
                                         .replaceAll(",", "") ==
-                                    NumberUtil.getRawAsUsableDecimal(_rawAmount)
+                                    NumberUtil.getRawAsUsableDecimal(scannedAmount)
                                         .toString()) {
                                   _sendAmountController.text =
                                       NumberUtil.getRawAsUsableString(
-                                              _rawAmount)
+                                              scannedAmount)
                                           .replaceAll(",", "");
                                 } else {
                                   _sendAmountController
                                       .text = NumberUtil.truncateDecimal(
                                               NumberUtil.getRawAsUsableDecimal(
-                                                  address.amount),
+                                                  scannedAmount),
                                               digits: 6)
                                           .toStringAsFixed(6) +
                                       "~";
@@ -687,8 +699,9 @@ class _SendSheetState extends State<SendSheet> {
                             }
                             // If balance is sufficient go to SendConfirm
                             if (!hasError &&
+                                amountBigInt != null &&
                                 StateContainer.of(context)
-                                        .wallet
+                                        .wallet!
                                         .accountBalance >
                                     amountBigInt) {
                               // Go to confirm sheet
@@ -698,13 +711,12 @@ class _SendSheetState extends State<SendSheet> {
                                       amountRaw: _localCurrencyMode
                                           ? NumberUtil.getAmountAsRaw(
                                               _convertLocalCurrencyToCrypto())
-                                          : _rawAmount == null
-                                              ? NumberUtil.getAmountAsRaw(
-                                                  _sendAmountController.text)
-                                              : _rawAmount,
+                                          : _rawAmount ??
+                                              NumberUtil.getAmountAsRaw(
+                                                  _sendAmountController.text),
                                       destination: contact != null
                                           ? contact.address
-                                          : address.address,
+                                          : scannedAddress,
                                       contactName:
                                           contact != null ? contact.name : null,
                                       maxSend: _isMaxSend(),
@@ -732,8 +744,10 @@ class _SendSheetState extends State<SendSheet> {
     }
     Decimal valueLocal = Decimal.parse(convertedAmt);
     Decimal conversion = Decimal.parse(
-        StateContainer.of(context).wallet.localCurrencyConversion);
-    return NumberUtil.truncateDecimal(valueLocal / conversion).toString();
+        StateContainer.of(context).wallet!.localCurrencyConversion);
+    return NumberUtil.truncateDecimal((valueLocal / conversion)
+            .toDecimal(scaleOnInfinitePrecision: _rawDecimalDigits))
+        .toString();
   }
 
   String _convertCryptoToLocalCurrency() {
@@ -744,7 +758,7 @@ class _SendSheetState extends State<SendSheet> {
     }
     Decimal valueCrypto = Decimal.parse(convertedAmt);
     Decimal conversion = Decimal.parse(
-        StateContainer.of(context).wallet.localCurrencyConversion);
+        StateContainer.of(context).wallet!.localCurrencyConversion);
     convertedAmt =
         NumberUtil.truncateDecimal(valueCrypto * conversion, digits: 2)
             .toString();
@@ -764,12 +778,12 @@ class _SendSheetState extends State<SendSheet> {
       String textField = _sendAmountController.text;
       String balance;
       if (_localCurrencyMode) {
-        balance = StateContainer.of(context).wallet.getLocalCurrencyPrice(
+        balance = StateContainer.of(context).wallet!.getLocalCurrencyPrice(
             StateContainer.of(context).curCurrency,
-            locale: StateContainer.of(context).currencyLocale);
+            locale: StateContainer.of(context).currencyLocale ?? "en_US");
       } else {
         balance = StateContainer.of(context)
-            .wallet
+            .wallet!
             .getAccountBalanceDisplay()
             .replaceAll(r",", "");
       }
@@ -785,18 +799,22 @@ class _SendSheetState extends State<SendSheet> {
         balance = balance.replaceAll(",", ".");
         String sanitizedBalance = NumberUtil.sanitizeNumber(balance);
         textFieldInt = (Decimal.parse(sanitizedTextField) *
-                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits)))
+                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits).toInt()))
+            .toBigInt()
             .toInt();
         balanceInt = (Decimal.parse(sanitizedBalance) *
-                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits)))
+                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits).toInt()))
+            .toBigInt()
             .toInt();
       } else {
         textField = textField.replaceAll(",", "");
         textFieldInt = (Decimal.parse(textField) *
-                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits)))
+                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits).toInt()))
+            .toBigInt()
             .toInt();
         balanceInt = (Decimal.parse(balance) *
-                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits)))
+                Decimal.fromInt(pow(10, NumberUtil.maxDecimalDigits).toInt()))
+            .toBigInt()
             .toInt();
       }
       return textFieldInt == balanceInt;
@@ -895,13 +913,14 @@ class _SendSheetState extends State<SendSheet> {
         _amountValidationText = AppLocalization.of(context).amountMissing;
       });
     } else {
+      String? rawAmount = _rawAmount;
       String bananoAmount = _localCurrencyMode
           ? _convertLocalCurrencyToCrypto()
-          : _rawAmount == null
+          : rawAmount == null
               ? _sendAmountController.text
-              : NumberUtil.getRawAsUsableString(_rawAmount);
-      BigInt balanceRaw = StateContainer.of(context).wallet.accountBalance;
-      BigInt sendAmount =
+              : NumberUtil.getRawAsUsableString(rawAmount);
+      BigInt balanceRaw = StateContainer.of(context).wallet!.accountBalance;
+      BigInt? sendAmount =
           BigInt.tryParse(NumberUtil.getAmountAsRaw(bananoAmount));
       if (sendAmount == null || sendAmount == BigInt.zero) {
         isValid = false;
@@ -999,16 +1018,17 @@ class _SendSheetState extends State<SendSheet> {
           }
           if (!_localCurrencyMode) {
             _sendAmountController.text = StateContainer.of(context)
-                .wallet
+                .wallet!
                 .getAccountBalanceDisplay()
                 .replaceAll(r",", "");
             _sendAddressController.selection = TextSelection.fromPosition(
                 TextPosition(offset: _sendAddressController.text.length));
           } else {
             String localAmount = StateContainer.of(context)
-                .wallet
+                .wallet!
                 .getLocalCurrencyPrice(StateContainer.of(context).curCurrency,
-                    locale: StateContainer.of(context).currencyLocale);
+                    locale:
+                        StateContainer.of(context).currencyLocale ?? "en_US");
             localAmount = localAmount.replaceAll(
                 _localCurrencyFormat.symbols.GROUP_SEP, "");
             localAmount = localAmount.replaceAll(
@@ -1086,7 +1106,7 @@ class _SendSheetState extends State<SendSheet> {
             if (!_pasteButtonVisible) {
               return;
             }
-            Clipboard.getData("text/plain").then((ClipboardData data) {
+            Clipboard.getData("text/plain").then((ClipboardData? data) {
               if (data == null || data.text == null) {
                 return;
               }
@@ -1094,7 +1114,7 @@ class _SendSheetState extends State<SendSheet> {
               if (address.isValid()) {
                 sl
                     .get<DBHelper>()
-                    .getContactWithAddress(address.address)
+                    .getContactWithAddress(address.address!)
                     .then((contact) {
                   if (contact == null) {
                     setState(() {
@@ -1104,7 +1124,7 @@ class _SendSheetState extends State<SendSheet> {
                       _pasteButtonVisible = false;
                       _showContactButton = false;
                     });
-                    _sendAddressController.text = address.address;
+                    _sendAddressController.text = address.address!;
                     _sendAddressFocusNode.unfocus();
                     setState(() {
                       _addressValidAndUnfocused = true;

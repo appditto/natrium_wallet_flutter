@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/network/model/response/error_response.dar
 class ErrorEvent implements Event {
   final ErrorResponse response;
 
-  ErrorEvent({this.response});
+  ErrorEvent({required this.response});
 }

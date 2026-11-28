@@ -313,7 +313,7 @@ class AvailableCurrency extends SettingSelectionItem {
   static AvailableCurrency getBestForLocale(Locale locale) {
     AvailableCurrencyEnum.values.forEach((value) {
       AvailableCurrency currency = AvailableCurrency(value);
-      if (locale != null && locale.countryCode != null) {
+      if (locale.countryCode != null) {
         // Special cases
         if ([
           'AT',
@@ -336,10 +336,10 @@ class AvailableCurrency extends SettingSelectionItem {
           'SI',
           'ES'
         ].contains(locale.countryCode)) {
-          return AvailableCurrency(AvailableCurrencyEnum.EUR);
-        } else if (currency.getLocale().countryCode.toUpperCase() ==
-            locale.countryCode.toUpperCase()) {
-          return currency;
+          return;
+        } else if (currency.getLocale().countryCode?.toUpperCase() ==
+            locale.countryCode?.toUpperCase()) {
+          return;
         }
       }
     });

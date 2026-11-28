@@ -14,12 +14,10 @@ class RequestItem<T> {
   T _request;
   bool fromTransfer;
 
-  RequestItem(T request, {bool fromTransfer = false}) {
-    _expireDt = DateTime.now().add(new Duration(seconds: EXPIRE_TIME_S));
-    _isProcessing = false;
-    _request = request;
-    this.fromTransfer = fromTransfer;
-  }
+  RequestItem(T request, {this.fromTransfer = false})
+      : _expireDt = DateTime.now().add(new Duration(seconds: EXPIRE_TIME_S)),
+        _isProcessing = false,
+        _request = request;
 
   T get request => _request;
 

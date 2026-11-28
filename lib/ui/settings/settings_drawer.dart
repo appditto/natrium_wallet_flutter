@@ -13,9 +13,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/remote_message_card.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/remote_message_sheet.dart';
 import 'package:natrium_wallet_flutter/ui/widgets/sheet_util.dart';
-import 'package:package_info/package_info.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:share/share.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:natrium_wallet_flutter/appstate_container.dart';
 import 'package:natrium_wallet_flutter/localization.dart';
 import 'package:natrium_wallet_flutter/styles.dart';
@@ -47,7 +47,7 @@ import 'package:natrium_wallet_flutter/util/biometrics.dart';
 import 'package:natrium_wallet_flutter/util/hapticutil.dart';
 import 'package:natrium_wallet_flutter/util/numberutil.dart';
 import 'package:natrium_wallet_flutter/util/caseconverter.dart';
-import 'package:natrium_wallet_flutter/util/ninja/api.dart';
+import 'package:natrium_wallet_flutter/util/nanocommunity/api.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flare_flutter/flare_actor.dart';
 
@@ -60,10 +60,10 @@ class SettingsSheet extends StatefulWidget {
 
 class _SettingsSheetState extends State<SettingsSheet>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  AnimationController _controller;
-  Animation<Offset> _offsetFloat;
-  AnimationController _securityController;
-  Animation<Offset> _securityOffsetFloat;
+  late AnimationController _controller;
+  late Animation<Offset> _offsetFloat;
+  late AnimationController _securityController;
+  late Animation<Offset> _securityOffsetFloat;
 
   String versionString = "";
 
@@ -79,12 +79,10 @@ class _SettingsSheetState extends State<SettingsSheet>
       LockTimeoutSetting(LockTimeoutOption.ONE);
   ThemeSetting _curThemeSetting = ThemeSetting(ThemeOptions.NATRIUM);
 
-  bool _securityOpen;
-  bool _loadingAccounts;
+  late bool _securityOpen;
+  late bool _loadingAccounts;
 
-  bool _contactsOpen;
-
-  bool notNull(Object o) => o != null;
+  late bool _contactsOpen;
 
   // Called if transfer fails
   void transferError() {
@@ -171,8 +169,8 @@ class _SettingsSheetState extends State<SettingsSheet>
     });
   }
 
-  StreamSubscription<TransferConfirmEvent> _transferConfirmSub;
-  StreamSubscription<TransferCompleteEvent> _transferCompleteSub;
+  late StreamSubscription<TransferConfirmEvent> _transferConfirmSub;
+  late StreamSubscription<TransferCompleteEvent> _transferCompleteSub;
 
   void _registerBus() {
     // Ready to go to transfer confirm
@@ -198,12 +196,8 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   void _destroyBus() {
-    if (_transferConfirmSub != null) {
-      _transferConfirmSub.cancel();
-    }
-    if (_transferCompleteSub != null) {
-      _transferCompleteSub.cancel();
-    }
+    _transferConfirmSub.cancel();
+    _transferCompleteSub.cancel();
   }
 
   @override
@@ -287,6 +281,8 @@ class _SettingsSheetState extends State<SettingsSheet>
           });
         });
         break;
+      case null:
+        break;
     }
   }
 
@@ -351,6 +347,8 @@ class _SettingsSheetState extends State<SettingsSheet>
           });
         });
         break;
+      case null:
+        break;
     }
   }
 
@@ -408,6 +406,8 @@ class _SettingsSheetState extends State<SettingsSheet>
           });
         });
         break;
+      case null:
+        break;
     }
   }
 
@@ -463,11 +463,13 @@ class _SettingsSheetState extends State<SettingsSheet>
           });
         });
         break;
+      case null:
+        break;
     }
   }
 
   List<Widget> _buildCurrencyOptions() {
-    List<Widget> ret = new List();
+    List<Widget> ret = [];
     AvailableCurrencyEnum.values.forEach((AvailableCurrencyEnum value) {
       ret.add(SimpleDialogOption(
         onPressed: () {
@@ -486,7 +488,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   Future<void> _currencyDialog() async {
-    AvailableCurrencyEnum selection =
+    AvailableCurrencyEnum? selection =
         await showAppDialog<AvailableCurrencyEnum>(
             context: context,
             builder: (BuildContext context) {
@@ -501,6 +503,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                 children: _buildCurrencyOptions(),
               );
             });
+    if (selection == null) return;
     sl
         .get<SharedPrefsUtil>()
         .setCurrency(AvailableCurrency(selection))
@@ -515,7 +518,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   List<Widget> _buildLanguageOptions() {
-    List<Widget> ret = new List();
+    List<Widget> ret = [];
     AvailableLanguage.values.forEach((AvailableLanguage value) {
       ret.add(SimpleDialogOption(
         onPressed: () {
@@ -534,7 +537,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   Future<void> _languageDialog() async {
-    AvailableLanguage selection = await showAppDialog<AvailableLanguage>(
+    AvailableLanguage? selection = await showAppDialog<AvailableLanguage>(
         context: context,
         builder: (BuildContext context) {
           return AppSimpleDialog(
@@ -548,6 +551,7 @@ class _SettingsSheetState extends State<SettingsSheet>
             children: _buildLanguageOptions(),
           );
         });
+    if (selection == null) return;
     sl
         .get<SharedPrefsUtil>()
         .setLanguage(LanguageSetting(selection))
@@ -561,7 +565,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   List<Widget> _buildExplorerOptions() {
-    List<Widget> ret = new List();
+    List<Widget> ret = [];
     AvailableBlockExplorerEnum.values
         .forEach((AvailableBlockExplorerEnum value) {
       ret.add(SimpleDialogOption(
@@ -581,7 +585,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   Future<void> _explorerDialog() async {
-    AvailableBlockExplorerEnum selection =
+    AvailableBlockExplorerEnum? selection =
         await showAppDialog<AvailableBlockExplorerEnum>(
             context: context,
             builder: (BuildContext context) {
@@ -596,6 +600,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                 children: _buildExplorerOptions(),
               );
             });
+    if (selection == null) return;
     sl
         .get<SharedPrefsUtil>()
         .setBlockExplorer(AvailableBlockExplorer(selection))
@@ -610,7 +615,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   List<Widget> _buildLockTimeoutOptions() {
-    List<Widget> ret = new List();
+    List<Widget> ret = [];
     LockTimeoutOption.values.forEach((LockTimeoutOption value) {
       ret.add(SimpleDialogOption(
         onPressed: () {
@@ -629,7 +634,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   Future<void> _lockTimeoutDialog() async {
-    LockTimeoutOption selection = await showAppDialog<LockTimeoutOption>(
+    LockTimeoutOption? selection = await showAppDialog<LockTimeoutOption>(
         context: context,
         builder: (BuildContext context) {
           return AppSimpleDialog(
@@ -643,6 +648,7 @@ class _SettingsSheetState extends State<SettingsSheet>
             children: _buildLockTimeoutOptions(),
           );
         });
+    if (selection == null) return;
     sl
         .get<SharedPrefsUtil>()
         .setLockTimeout(LockTimeoutSetting(selection))
@@ -661,7 +667,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   List<Widget> _buildThemeOptions() {
-    List<Widget> ret = new List();
+    List<Widget> ret = [];
     ThemeOptions.values.forEach((ThemeOptions value) {
       ret.add(SimpleDialogOption(
         onPressed: () {
@@ -680,7 +686,7 @@ class _SettingsSheetState extends State<SettingsSheet>
   }
 
   Future<void> _themeDialog() async {
-    ThemeOptions selection = await showAppDialog<ThemeOptions>(
+    ThemeOptions? selection = await showAppDialog<ThemeOptions>(
         context: context,
         builder: (BuildContext context) {
           return AppSimpleDialog(
@@ -694,6 +700,7 @@ class _SettingsSheetState extends State<SettingsSheet>
             children: _buildThemeOptions(),
           );
         });
+    if (selection == null) return;
     if (_curThemeSetting != ThemeSetting(selection)) {
       sl
           .get<SharedPrefsUtil>()
@@ -947,23 +954,23 @@ class _SettingsSheetState extends State<SettingsSheet>
                                               child: SvgPicture.network(
                                                 UIUtil.getNatriconURL(
                                                     StateContainer.of(context)
-                                                        .recentLast
+                                                        .recentLast!
                                                         .address,
                                                     StateContainer.of(context)
                                                         .getNatriconNonce(
                                                             StateContainer.of(
                                                                     context)
-                                                                .recentLast
+                                                                .recentLast!
                                                                 .address)),
                                                 key: Key(UIUtil.getNatriconURL(
                                                     StateContainer.of(context)
-                                                        .recentLast
+                                                        .recentLast!
                                                         .address,
                                                     StateContainer.of(context)
                                                         .getNatriconNonce(
                                                             StateContainer.of(
                                                                     context)
-                                                                .recentLast
+                                                                .recentLast!
                                                                 .address))),
                                                 placeholderBuilder:
                                                     (BuildContext context) =>
@@ -993,14 +1000,14 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                       .changeAccount(
                                                           StateContainer.of(
                                                                   context)
-                                                              .recentLast)
+                                                              .recentLast!)
                                                       .then((_) {
                                                     EventTaxiImpl.singleton()
                                                         .fire(AccountChangedEvent(
                                                             account:
                                                                 StateContainer.of(
                                                                         context)
-                                                                    .recentLast,
+                                                                    .recentLast!,
                                                             delayPop: true));
                                                   });
                                                 },
@@ -1050,7 +1057,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                   AlignmentDirectional(0, 0.3),
                                               child: Text(
                                                   StateContainer.of(context)
-                                                      .recentLast
+                                                      .recentLast!
                                                       .getShortName()
                                                       .toUpperCase(),
                                                   style: TextStyle(
@@ -1075,14 +1082,14 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                       .changeAccount(
                                                           StateContainer.of(
                                                                   context)
-                                                              .recentLast)
+                                                              .recentLast!)
                                                       .then((_) {
                                                     EventTaxiImpl.singleton()
                                                         .fire(AccountChangedEvent(
                                                             account:
                                                                 StateContainer.of(
                                                                         context)
-                                                                    .recentLast,
+                                                                    .recentLast!,
                                                             delayPop: true));
                                                   });
                                                 },
@@ -1123,23 +1130,23 @@ class _SettingsSheetState extends State<SettingsSheet>
                                               child: SvgPicture.network(
                                                 UIUtil.getNatriconURL(
                                                     StateContainer.of(context)
-                                                        .recentSecondLast
+                                                        .recentSecondLast!
                                                         .address,
                                                     StateContainer.of(context)
                                                         .getNatriconNonce(
                                                             StateContainer.of(
                                                                     context)
-                                                                .recentSecondLast
+                                                                .recentSecondLast!
                                                                 .address)),
                                                 key: Key(UIUtil.getNatriconURL(
                                                     StateContainer.of(context)
-                                                        .recentSecondLast
+                                                        .recentSecondLast!
                                                         .address,
                                                     StateContainer.of(context)
                                                         .getNatriconNonce(
                                                             StateContainer.of(
                                                                     context)
-                                                                .recentSecondLast
+                                                                .recentSecondLast!
                                                                 .address))),
                                                 placeholderBuilder:
                                                     (BuildContext context) =>
@@ -1169,13 +1176,13 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                       .changeAccount(
                                                           StateContainer.of(
                                                                   context)
-                                                              .recentSecondLast)
+                                                              .recentSecondLast!)
                                                       .then((_) {
                                                     EventTaxiImpl.singleton()
                                                         .fire(AccountChangedEvent(
                                                             account: StateContainer
                                                                     .of(context)
-                                                                .recentSecondLast,
+                                                                .recentSecondLast!,
                                                             delayPop: true));
                                                   });
                                                 },
@@ -1225,7 +1232,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                   AlignmentDirectional(0, 0.3),
                                               child: Text(
                                                   StateContainer.of(context)
-                                                      .recentSecondLast
+                                                      .recentSecondLast!
                                                       .getShortName()
                                                       .toUpperCase(),
                                                   style: TextStyle(
@@ -1250,13 +1257,13 @@ class _SettingsSheetState extends State<SettingsSheet>
                                                       .changeAccount(
                                                           StateContainer.of(
                                                                   context)
-                                                              .recentSecondLast)
+                                                              .recentSecondLast!)
                                                       .then((_) {
                                                     EventTaxiImpl.singleton()
                                                         .fire(AccountChangedEvent(
                                                             account: StateContainer
                                                                     .of(context)
-                                                                .recentSecondLast,
+                                                                .recentSecondLast!,
                                                             delayPop: true));
                                                   });
                                                 },
@@ -1369,16 +1376,11 @@ class _SettingsSheetState extends State<SettingsSheet>
                           // Main account address
                           Container(
                             child: Text(
-                              StateContainer.of(context).wallet != null &&
-                                      StateContainer.of(context)
-                                              .wallet
-                                              .address !=
-                                          null
-                                  ? StateContainer.of(context)
+                              StateContainer.of(context)
                                       .wallet
                                       ?.address
-                                      ?.substring(0, 12)
-                                  : "",
+                                      ?.substring(0, 12) ??
+                                  "",
                               style: TextStyle(
                                 fontFamily: "OverpassMono",
                                 fontWeight: FontWeight.w100,
@@ -1403,28 +1405,27 @@ class _SettingsSheetState extends State<SettingsSheet>
                   padding: EdgeInsets.only(top: 15.0),
                   children: <Widget>[
                     // Active Alerts, Remote Message Card
-                    StateContainer.of(context).settingsAlert != null
-                        ? Container(
-                            padding: EdgeInsetsDirectional.only(
-                              start: 12,
-                              end: 12,
-                              bottom: 20,
-                            ),
-                            child: RemoteMessageCard(
-                              alert: StateContainer.of(context).settingsAlert,
-                              onPressed: () {
-                                Sheets.showAppHeightEightSheet(
-                                  context: context,
-                                  widget: RemoteMessageSheet(
-                                    alert: StateContainer.of(context)
-                                        .settingsAlert,
-                                    hasDismissButton: false,
-                                  ),
-                                );
-                              },
-                            ),
-                          )
-                        : null,
+                    if (StateContainer.of(context).settingsAlert != null)
+                      Container(
+                        padding: EdgeInsetsDirectional.only(
+                          start: 12,
+                          end: 12,
+                          bottom: 20,
+                        ),
+                        child: RemoteMessageCard(
+                          alert: StateContainer.of(context).settingsAlert!,
+                          onPressed: () {
+                            Sheets.showAppHeightEightSheet(
+                              context: context,
+                              widget: RemoteMessageSheet(
+                                alert:
+                                    StateContainer.of(context).settingsAlert!,
+                                hasDismissButton: false,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     Container(
                       margin:
                           EdgeInsetsDirectional.only(start: 30.0, bottom: 10),
@@ -1605,10 +1606,10 @@ class _SettingsSheetState extends State<SettingsSheet>
                         AppIcons.changerepresentative, onPressed: () {
                       new AppChangeRepresentativeSheet()
                           .mainBottomSheet(context);
-                      if (!StateContainer.of(context).nanoNinjaUpdated) {
-                        NinjaAPI.getVerifiedNodes().then((result) {
+                      if (!StateContainer.of(context).representativeUpdated) {
+                        NanoCommunityAPI.getVerifiedNodes().then((result) {
                           if (result != null) {
-                            StateContainer.of(context).updateNinjaNodes(result);
+                            StateContainer.of(context).updateRepresentativeNodes(result);
                           }
                         });
                       }
@@ -1621,9 +1622,10 @@ class _SettingsSheetState extends State<SettingsSheet>
                         context,
                         AppLocalization.of(context).shareNatrium,
                         AppIcons.share, onPressed: () {
-                      Share.share(
-                          "Check out Natrium - NANO Wallet for iOS and Android" +
-                              " https://natrium.io");
+                      SharePlus.instance.share(ShareParams(
+                          text:
+                              "Check out Natrium - NANO Wallet for iOS and Android" +
+                                  " https://natrium.io"));
                     }),
                     Divider(
                       height: 2,
@@ -1654,7 +1656,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                               .setNotificationsOn(false)
                               .then((_) async {
                             try {
-                              String fcmToken =
+                              String? fcmToken =
                                   await FirebaseMessaging.instance.getToken();
                               EventTaxiImpl.singleton()
                                   .fire(FcmUpdateEvent(token: fcmToken));
@@ -1717,7 +1719,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                         ],
                       ),
                     ),
-                  ].where(notNull).toList(),
+                  ],
                 ),
                 //List Top Gradient End
                 Align(
@@ -1820,20 +1822,18 @@ class _SettingsSheetState extends State<SettingsSheet>
                                   StateContainer.of(context).curTheme.text60)),
                     ),
                     // Authentication Method
-                    _hasBiometrics
-                        ? Divider(
-                            height: 2,
-                            color: StateContainer.of(context).curTheme.text15,
-                          )
-                        : null,
-                    _hasBiometrics
-                        ? AppSettings.buildSettingsListItemDoubleLine(
-                            context,
-                            AppLocalization.of(context).authMethod,
-                            _curAuthMethod,
-                            AppIcons.fingerprint,
-                            _authMethodDialog)
-                        : null,
+                    if (_hasBiometrics)
+                      Divider(
+                        height: 2,
+                        color: StateContainer.of(context).curTheme.text15,
+                      ),
+                    if (_hasBiometrics)
+                      AppSettings.buildSettingsListItemDoubleLine(
+                          context,
+                          AppLocalization.of(context).authMethod,
+                          _curAuthMethod,
+                          AppIcons.fingerprint,
+                          _authMethodDialog),
                     // Authenticate on Launch
                     StateContainer.of(context).encryptedSecret == null
                         ? Column(children: <Widget>[
@@ -1897,7 +1897,7 @@ class _SettingsSheetState extends State<SettingsSheet>
                     Divider(
                         height: 2,
                         color: StateContainer.of(context).curTheme.text15),
-                  ].where(notNull).toList(),
+                  ],
                 ),
                 //List Top Gradient End
                 Align(
@@ -1927,8 +1927,9 @@ class _SettingsSheetState extends State<SettingsSheet>
 
   Future<void> authenticateWithPin() async {
     // PIN Authentication
-    String expectedPin = await sl.get<Vault>().getPin();
-    bool auth = await Navigator.of(context)
+    String? expectedPin = await sl.get<Vault>().getPin();
+    if (expectedPin == null) return;
+    bool? auth = await Navigator.of(context)
         .push(MaterialPageRoute(builder: (BuildContext context) {
       return new PinScreen(
         PinOverlayType.ENTER_PIN,

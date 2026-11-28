@@ -38,12 +38,21 @@ class BiometricUtil {
   Future<bool> authenticateWithBiometrics(
       BuildContext context, String message) async {
     bool hasBiometricsEnrolled = await hasBiometrics();
-    if (hasBiometricsEnrolled) {
-      LocalAuthentication localAuth = new LocalAuthentication();
-      return await localAuth.authenticate(
-          localizedReason: message,
-          options: const AuthenticationOptions(useErrorDialogs: false));
+    if (!hasBiometricsEnrolled) {
+      return false;
     }
-    return false;
+    LocalAuthentication localAuth = new LocalAuthentication();
+    try {
+      return await localAuth.authenticate(localizedReason: message);
+    } on LocalAuthException catch (e) {
+      switch (e.code) {
+        case LocalAuthExceptionCode.userCanceled:
+        case LocalAuthExceptionCode.systemCanceled:
+        case LocalAuthExceptionCode.timeout:
+          return false;
+        default:
+          rethrow;
+      }
+    }
   }
 }

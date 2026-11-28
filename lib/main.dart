@@ -35,7 +35,7 @@ import 'package:natrium_wallet_flutter/ui/util/routes.dart';
 import 'package:natrium_wallet_flutter/model/vault.dart';
 import 'package:natrium_wallet_flutter/util/nanoutil.dart';
 import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
-import 'package:root_checker/root_checker.dart';
+import 'package:jailbreak_root_detection/jailbreak_root_detection.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,8 +82,11 @@ class _AppState extends State<App> {
             dialogBackgroundColor:
                 StateContainer.of(context).curTheme.backgroundDark,
             primaryColor: StateContainer.of(context).curTheme.primary,
-            accentColor: StateContainer.of(context).curTheme.primary10,
-            backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
+            colorScheme: ColorScheme.fromSwatch(
+                accentColor: StateContainer.of(context).curTheme.primary10,
+                backgroundColor:
+                    StateContainer.of(context).curTheme.backgroundDark,
+                brightness: Brightness.dark),
             fontFamily: 'NunitoSans',
             brightness: Brightness.dark,
             useMaterial3: true),
@@ -208,14 +211,14 @@ class _AppState extends State<App> {
               );
             case '/home':
               return NoTransitionRoute(
-                builder: (_) =>
-                    AppHomePage(priceConversion: settings.arguments),
+                builder: (_) => AppHomePage(
+                    priceConversion: settings.arguments as PriceConversion),
                 settings: settings,
               );
             case '/home_transition':
               return NoPopTransitionRoute(
-                builder: (_) =>
-                    AppHomePage(priceConversion: settings.arguments),
+                builder: (_) => AppHomePage(
+                    priceConversion: settings.arguments as PriceConversion),
                 settings: settings,
               );
             case '/intro_welcome':
@@ -225,18 +228,20 @@ class _AppState extends State<App> {
               );
             case '/intro_password_on_launch':
               return MaterialPageRoute(
-                builder: (_) => IntroPasswordOnLaunch(seed: settings.arguments),
+                builder: (_) => IntroPasswordOnLaunch(
+                    seed: settings.arguments as String?),
                 settings: settings,
               );
             case '/intro_password':
               return MaterialPageRoute(
-                builder: (_) => IntroPassword(seed: settings.arguments),
+                builder: (_) =>
+                    IntroPassword(seed: settings.arguments as String?),
                 settings: settings,
               );
             case '/intro_backup':
               return MaterialPageRoute(
-                builder: (_) =>
-                    IntroBackupSeedPage(encryptedSeed: settings.arguments),
+                builder: (_) => IntroBackupSeedPage(
+                    encryptedSeed: settings.arguments as String?),
                 settings: settings,
               );
             case '/intro_backup_safety':
@@ -279,7 +284,7 @@ class _AppState extends State<App> {
               return MaterialPageRoute(
                 builder: (_) => AvatarChangePage(
                     curAddress:
-                        StateContainer.of(context).selectedAccount.address),
+                        StateContainer.of(context).selectedAccount.address!),
                 settings: settings,
               );
             case '/before_scan_screen':
@@ -304,10 +309,10 @@ class Splash extends StatefulWidget {
 }
 
 class SplashState extends State<Splash> with WidgetsBindingObserver {
-  bool _hasCheckedLoggedIn;
-  bool _retried;
+  bool _hasCheckedLoggedIn = false;
+  bool _retried = false;
 
-  bool seedIsEncrypted(String seed) {
+  bool seedIsEncrypted(String? seed) {
     if (seed == null) {
       return false;
     }
@@ -328,7 +333,8 @@ class SplashState extends State<Splash> with WidgetsBindingObserver {
     await sl.get<Vault>().updateSessionKey();
     // Check if device is rooted or jailbroken, show user a warning informing them of the risks if so
     if (!(await sl.get<SharedPrefsUtil>().getHasSeenRootWarning()) &&
-        (await RootChecker.isDeviceRooted)) {
+        (await JailbreakRootDetection.instance.checkForIssues)
+            .contains(JailbreakIssue.jailbreak)) {
       AppDialogs.showConfirmDialog(
           context,
           CaseChange.toUpperCase(AppLocalization.of(context).warning, context),
@@ -384,7 +390,7 @@ class SplashState extends State<Splash> with WidgetsBindingObserver {
             await sl.get<SharedPrefsUtil>().shouldLock()) {
           Navigator.of(context).pushReplacementNamed('/lock_screen');
         } else {
-          await NanoUtil().loginAccount(seed, context);
+          await NanoUtil().loginAccount(seed!, context);
           PriceConversion conversion =
               await sl.get<SharedPrefsUtil>().getPriceConversion();
           Navigator.of(context)

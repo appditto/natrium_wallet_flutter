@@ -9,156 +9,67 @@ description: Natrium - Fast, Robust & Secure NANO Wallet.
 version: 2.5.2+86
 
 environment:
-  sdk: ">=2.11.99 <3.0.0"
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
+  app_links: ^7.2.2
+  auto_size_text: ^3.0.0
+  barcode_scan2: ^4.9.0
+  decimal: ^3.2.7
+  device_info_plus: ^13.3.0
+  devicelocale: ^0.9.1
+  event_taxi: ^1.0.0
+  file_picker: ^13.4.1
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flare_flutter:
+    path: packages/flare_flutter
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-
-  # Securley store data in a keystore
-  flutter_secure_storage: ^8.1.0
-
-  # Nano core functions
   flutter_nano_ffi:
     git:
       url: https://github.com/appditto/flutter_nano_ffi.git
       ref: master
-  # Shared prefs
-  shared_preferences: ^2.0.8
-
-  # Flare for animations
-  flare_flutter: ^3.0.2
-
-  # Websockets
-  web_socket_channel: ^2.0.0
-
-  # Platform-specific build info
-  package_info: ^2.0.2
-
-  # Device-specific info
-  device_info: ^2.0.3
-
-  # JSON Serialization
-  json_annotation: ^4.3.0
-
-  # Localization
-  intl: ^0.17.0
-
-  # BigDecimal alternative
-  decimal: ^1.3.0
-
-  # Logger
-  logger: ^2.0.1
-
-  # Native webview plugin
-  flutter_webview_plugin: ^0.4.0
-
-  # SQLite
-  sqflite: ^2.0.0+4
-
-  # Android/iOS path provider
-  path_provider: ^2.0.1
-
-  # TouchID/FaceID
-  local_auth: ^2.1.6
-  # Eventbus
-  event_taxi: ^1.0.0
-
-  # SVG
-  flutter_svg: ^1.0.3
-
-  # QR Codes
-  qr_flutter: ^4.0.0 # Generator
-  barcode_scan:
-    git:
-      url: https://github.com/bbedward/flutter_barcode_reader.git
-      ref: master
-
-  # Share files
-  share:
-    git:
-      url: https://github.com/bbedward/plugins.git
-      path: packages/share
-      ref: master
-
-  # File picker
-  file_picker: ^5.3.1
-
-  # Deep link support
-  #uni_links: ^0.2.0
-  uni_links:
-    git:
-      url: https://github.com/bbedward/uni_links.git
-      ref: master
-
-  # HTTP client
-  http: ^0.13.4
-
-  # Vibrate
-  vibrate:
-    git:
-      url: https://github.com/bbedward/flutter_vibrate.git
-      ref: master
-
-  # Toast
-  oktoast: ^3.0.0
-
-  # Push notifications
-  firebase_messaging: ^14.6.7
-  firebase_core: ^2.15.1
-
-  # Slidable list actions
-  flutter_slidable: ^0.6.0
-
-  # Lock helper
-  synchronized: ^3.0.0
-
-  # Service provider
-  get_it: ^7.6.0
-
-  # Root/Jailbreak detection
-  root_checker:
-    git:
-      url: https://github.com/bbedward/root_checker.git
-      ref: master
-
-  # Validation utilities
-  validators: ^3.0.0
-
-  # Auto resize text widget
-  auto_size_text: ^3.0.0
-
-  # Avoid keyboard from overlapping text fields
-  keyboard_avoider: ^0.1.2
-
-  # Launch external URLs
-  url_launcher: ^6.0.2
-
-  quiver: ^3.0.1+1
-
-  # Manta dart implementation
+  # 11.x cannot read data written before 10.x, 10.x migrates it
+  flutter_secure_storage: ^10.3.4
+  flutter_slidable: ^5.2.0
+  flutter_svg: ^2.5.0
+  get_it: ^9.3.0
+  haptic_feedback: ^0.9.0+2
+  http: ^1.6.0
+  intl: ^0.20.3
+  jailbreak_root_detection: ^1.2.3
+  json_annotation: ^4.12.0
+  keyboard_avoider: ^0.2.0
+  local_auth: ^3.0.2
+  logger: ^2.8.0
   manta_dart:
-    git:
-      url: https://github.com/bbedward/manta-dart.git
-      ref: master
-
-  devicelocale: ^0.6.0
-
-dependency_overrides:
-  analyzer: ^2.7.0
-  dart_style: ^2.0.0
+    path: packages/manta_dart
+  oktoast: ^3.4.0
+  package_info_plus: ^10.2.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  pointycastle: ^3.9.1
+  qr_flutter: ^4.1.0
+  quiver: ^3.2.2
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  sqflite: ^2.4.6
+  synchronized: ^3.6.1+1
+  url_launcher: ^6.3.3
+  validators: ^3.0.0
+  web_socket_channel: ^3.0.3
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
+  build_runner: ^2.17.1
   flutter_test:
     sdk: flutter
-  build_runner: ^2.3.3
-  json_serializable: ^6.0.1
-  intl_translation:
-    git:
-      url: https://github.com/bbedward/intl_translation.git
-      ref: master
+  intl_translation: ^0.22.0
+  json_serializable: ^6.15.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://www.dartlang.org/tools/pub/pubspec

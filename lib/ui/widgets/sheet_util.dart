@@ -6,19 +6,17 @@ import 'package:natrium_wallet_flutter/ui/util/routes.dart';
 
 class Sheets {
   //App Ninty Height Sheet
-  static Future<T> showAppHeightNineSheet<T>(
-      {@required BuildContext context,
-      @required Widget widget,
-      Color color,
+  static Future<T?> showAppHeightNineSheet<T>(
+      {required BuildContext context,
+      required Widget widget,
+      Color? color,
       double radius = 30.0,
-      Color barrier,
+      Color? barrier,
       int animationDurationMs = 250,
       bool removeUntilHome = false,
       bool closeOnTap = false,
-      Function onDisposed}) {
-    assert(context != null);
-    assert(widget != null);
-    assert(radius != null && radius > 0.0);
+      Function? onDisposed}) {
+    assert(radius > 0.0);
     if (color == null) {
       color = StateContainer.of(context).curTheme.backgroundDark;
     }
@@ -45,16 +43,14 @@ class Sheets {
   }
 
   //App Height Eigth Sheet
-  static Future<T> showAppHeightEightSheet<T>(
-      {@required BuildContext context,
-      @required Widget widget,
-      Color color,
+  static Future<T?> showAppHeightEightSheet<T>(
+      {required BuildContext context,
+      required Widget widget,
+      Color? color,
       double radius = 30.0,
-      Color barrier,
+      Color? barrier,
       int animationDurationMs = 225}) {
-    assert(context != null);
-    assert(widget != null);
-    assert(radius != null && radius > 0.0);
+    assert(radius > 0.0);
     if (color == null) {
       color = StateContainer.of(context).curTheme.backgroundDark;
     }
@@ -118,14 +114,14 @@ class _AppHeightNineSheetLayout extends SingleChildLayoutDelegate {
 
 class _AppHeightNineModalRoute<T> extends PopupRoute<T> {
   _AppHeightNineModalRoute(
-      {this.builder,
+      {required this.builder,
       this.barrierLabel,
-      this.color,
-      this.radius,
-      RouteSettings settings,
-      this.barrier,
-      this.animationDurationMs,
-      this.closeOnTap,
+      required this.color,
+      required this.radius,
+      RouteSettings? settings,
+      required this.barrier,
+      required this.animationDurationMs,
+      required this.closeOnTap,
       this.onDisposed})
       : super(settings: settings);
 
@@ -135,7 +131,7 @@ class _AppHeightNineModalRoute<T> extends PopupRoute<T> {
   final Color barrier;
   final int animationDurationMs;
   final bool closeOnTap;
-  final Function onDisposed;
+  final Function? onDisposed;
 
   @override
   Color get barrierColor => barrier;
@@ -144,24 +140,21 @@ class _AppHeightNineModalRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String barrierLabel;
+  String? barrierLabel;
 
   @override
-  void didComplete(T result) {
-    if (onDisposed != null) {
-      onDisposed();
-    }
+  void didComplete(T? result) {
+    onDisposed?.call();
     super.didComplete(result);
   }
 
-  AnimationController _animationController;
-  CurvedAnimation appSheetAnimation;
+  late AnimationController _animationController;
+  late CurvedAnimation appSheetAnimation;
 
   @override
   AnimationController createAnimationController() {
-    assert(_animationController == null);
     _animationController =
-        BottomSheet.createAnimationController(navigator.overlay);
+        BottomSheet.createAnimationController(navigator!.overlay!);
     _animationController.duration = Duration(milliseconds: animationDurationMs);
     this.appSheetAnimation = CurvedAnimation(
         parent: _animationController,
@@ -196,6 +189,7 @@ class _AppHeightNineModalRoute<T> extends PopupRoute<T> {
               delegate: _AppHeightNineSheetLayout(appSheetAnimation.value),
               child: BottomSheet(
                 animationController: _animationController,
+                constraints: const BoxConstraints(minWidth: double.infinity),
                 onClosing: () => Navigator.pop(context),
                 builder: (context) => Container(
                   decoration: BoxDecoration(
@@ -267,13 +261,13 @@ class _AppHeightEightSheetLayout extends SingleChildLayoutDelegate {
 
 class _AppHeightEightModalRoute<T> extends PopupRoute<T> {
   _AppHeightEightModalRoute(
-      {this.builder,
+      {required this.builder,
       this.barrierLabel,
-      this.color,
-      this.radius,
-      RouteSettings settings,
-      this.barrier,
-      this.animationDurationMs})
+      required this.color,
+      required this.radius,
+      RouteSettings? settings,
+      required this.barrier,
+      required this.animationDurationMs})
       : super(settings: settings);
 
   final WidgetBuilder builder;
@@ -289,16 +283,15 @@ class _AppHeightEightModalRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String barrierLabel;
+  String? barrierLabel;
 
-  AnimationController _animationController;
-  CurvedAnimation appSheetAnimation;
+  late AnimationController _animationController;
+  late CurvedAnimation appSheetAnimation;
 
   @override
   AnimationController createAnimationController() {
-    assert(_animationController == null);
     _animationController =
-        BottomSheet.createAnimationController(navigator.overlay);
+        BottomSheet.createAnimationController(navigator!.overlay!);
     _animationController.duration = Duration(milliseconds: animationDurationMs);
     this.appSheetAnimation = CurvedAnimation(
         parent: _animationController,
@@ -326,6 +319,7 @@ class _AppHeightEightModalRoute<T> extends PopupRoute<T> {
             delegate: _AppHeightEightSheetLayout(appSheetAnimation.value),
             child: BottomSheet(
               animationController: _animationController,
+              constraints: const BoxConstraints(minWidth: double.infinity),
               onClosing: () => Navigator.pop(context),
               builder: (context) => Container(
                 decoration: BoxDecoration(

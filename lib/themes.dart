@@ -1,69 +1,66 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:barcode_scan/barcode_scan.dart';
 
 abstract class BaseTheme {
-  Color primary;
-  Color primary60;
-  Color primary45;
-  Color primary30;
-  Color primary20;
-  Color primary15;
-  Color primary10;
+  abstract Color primary;
+  abstract Color primary60;
+  abstract Color primary45;
+  abstract Color primary30;
+  abstract Color primary20;
+  abstract Color primary15;
+  abstract Color primary10;
 
-  Color success;
-  Color success60;
-  Color success30;
-  Color success15;
-  Color successDark;
-  Color successDark30;
+  abstract Color success;
+  abstract Color success60;
+  abstract Color success30;
+  abstract Color success15;
+  abstract Color successDark;
+  abstract Color successDark30;
 
-  Color background;
-  Color background40;
-  Color background00;
+  abstract Color background;
+  abstract Color background40;
+  abstract Color background00;
 
-  Color backgroundDark;
-  Color backgroundDark00;
+  abstract Color backgroundDark;
+  abstract Color backgroundDark00;
 
-  Color backgroundDarkest;
+  abstract Color backgroundDarkest;
 
-  Color text;
-  Color text60;
-  Color text45;
-  Color text30;
-  Color text20;
-  Color text15;
-  Color text10;
-  Color text05;
-  Color text03;
+  abstract Color text;
+  abstract Color text60;
+  abstract Color text45;
+  abstract Color text30;
+  abstract Color text20;
+  abstract Color text15;
+  abstract Color text10;
+  abstract Color text05;
+  abstract Color text03;
 
-  Color overlay20;
-  Color overlay30;
-  Color overlay50;
-  Color overlay70;
-  Color overlay80;
-  Color overlay85;
-  Color overlay90;
+  abstract Color overlay20;
+  abstract Color overlay30;
+  abstract Color overlay50;
+  abstract Color overlay70;
+  abstract Color overlay80;
+  abstract Color overlay85;
+  abstract Color overlay90;
 
-  Color barrier;
-  Color barrierWeaker;
-  Color barrierWeakest;
-  Color barrierStronger;
+  abstract Color barrier;
+  abstract Color barrierWeaker;
+  abstract Color barrierWeakest;
+  abstract Color barrierStronger;
 
-  Color animationOverlayMedium;
-  Color animationOverlayStrong;
+  abstract Color animationOverlayMedium;
+  abstract Color animationOverlayStrong;
 
-  Brightness brightness;
-  SystemUiOverlayStyle statusBar;
+  abstract Brightness brightness;
+  abstract SystemUiOverlayStyle statusBar;
 
-  BoxShadow boxShadow;
-  BoxShadow boxShadowButton;
+  abstract BoxShadow boxShadow;
+  abstract BoxShadow boxShadowButton;
 
-  // QR scanner theme
-  OverlayTheme qrScanTheme;
   // App icon (iOS only)
-  AppIconEnum appIcon;
+  abstract AppIconEnum appIcon;
 }
 
 class NatriumTheme extends BaseTheme {
@@ -141,7 +138,6 @@ class NatriumTheme extends BaseTheme {
   BoxShadow boxShadow = BoxShadow(color: Colors.transparent);
   BoxShadow boxShadowButton = BoxShadow(color: Colors.transparent);
 
-  OverlayTheme qrScanTheme = OverlayTheme.NATRIUM;
   AppIconEnum appIcon = AppIconEnum.NATRIUM;
 }
 
@@ -220,7 +216,6 @@ class TitaniumTheme extends BaseTheme {
   BoxShadow boxShadow = BoxShadow(color: Colors.transparent);
   BoxShadow boxShadowButton = BoxShadow(color: Colors.transparent);
 
-  OverlayTheme qrScanTheme = OverlayTheme.TITANIUM;
   AppIconEnum appIcon = AppIconEnum.TITANIUM;
 }
 
@@ -305,7 +300,6 @@ class IndiumTheme extends BaseTheme {
       offset: Offset(0, 5),
       blurRadius: 15);
 
-  OverlayTheme qrScanTheme = OverlayTheme.INDIUM;
   AppIconEnum appIcon = AppIconEnum.INDIUM;
 }
 
@@ -384,7 +378,6 @@ class NeptuniumTheme extends BaseTheme {
   BoxShadow boxShadow = BoxShadow(color: Colors.transparent);
   BoxShadow boxShadowButton = BoxShadow(color: Colors.transparent);
 
-  OverlayTheme qrScanTheme = OverlayTheme.NEPTUNIUM;
   AppIconEnum appIcon = AppIconEnum.NEPTUNIUM;
 }
 
@@ -463,7 +456,6 @@ class ThoriumTheme extends BaseTheme {
   BoxShadow boxShadow = BoxShadow(color: Colors.transparent);
   BoxShadow boxShadowButton = BoxShadow(color: Colors.transparent);
 
-  OverlayTheme qrScanTheme = OverlayTheme.THORIUM;
   AppIconEnum appIcon = AppIconEnum.THORIUM;
 }
 
@@ -549,7 +541,6 @@ class CarbonTheme extends BaseTheme {
     spreadRadius: 0,
   );
 
-  OverlayTheme qrScanTheme = OverlayTheme.CARBON;
   AppIconEnum appIcon = AppIconEnum.CARBON;
 }
 

@@ -1,0 +1,36 @@
+name: TEST
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: appditto/flutter_nano_ffi
+          path: flutter_nano_ffi
+
+      - name: Build ed25519 library
+        working-directory: flutter_nano_ffi/android
+        run: |
+          cmake .
+          make
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Run tests
+        env:
+          ED215519_SO_FILE: ${{ github.workspace }}/flutter_nano_ffi/android/libed25519_blake2b.so
+        run: |
+          flutter pub get
+          flutter test

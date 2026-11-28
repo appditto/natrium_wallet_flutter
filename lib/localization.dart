@@ -24,7 +24,7 @@ class AppLocalization {
   }
 
   static AppLocalization of(BuildContext context) {
-    return Localizations.of<AppLocalization>(context, AppLocalization);
+    return Localizations.of<AppLocalization>(context, AppLocalization)!;
   }
 
   /// -- GENERIC ITEMS
@@ -1252,7 +1252,7 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalization> {
 
   @override
   bool isSupported(Locale locale) {
-    return languageSetting != null;
+    return true;
   }
 
   @override

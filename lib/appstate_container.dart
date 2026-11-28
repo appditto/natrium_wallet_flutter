@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:natrium_wallet_flutter/network/model/response/accounts_balances_response.dart';
 import 'package:natrium_wallet_flutter/network/model/response/alerts_response_item.dart';
-import 'package:uni_links/uni_links.dart';
+import 'package:app_links/app_links.dart';
 import 'package:natrium_wallet_flutter/themes.dart';
 import 'package:natrium_wallet_flutter/service_locator.dart';
 import 'package:natrium_wallet_flutter/model/available_themes.dart';
@@ -24,8 +24,8 @@ import 'package:natrium_wallet_flutter/model/address.dart';
 import 'package:natrium_wallet_flutter/model/vault.dart';
 import 'package:natrium_wallet_flutter/model/db/appdb.dart';
 import 'package:natrium_wallet_flutter/model/db/account.dart';
-import 'package:natrium_wallet_flutter/util/ninja/api.dart';
-import 'package:natrium_wallet_flutter/util/ninja/ninja_node.dart';
+import 'package:natrium_wallet_flutter/util/nanocommunity/api.dart';
+import 'package:natrium_wallet_flutter/util/nanocommunity/representative_node.dart';
 import 'package:natrium_wallet_flutter/network/model/block_types.dart';
 import 'package:natrium_wallet_flutter/network/model/request/account_history_request.dart';
 import 'package:natrium_wallet_flutter/network/model/request/fcm_update_request.dart';
@@ -51,9 +51,9 @@ class _InheritedStateContainer extends InheritedWidget {
 
   // You must pass through a child and your state.
   _InheritedStateContainer({
-    Key key,
-    @required this.data,
-    @required Widget child,
+    Key? key,
+    required this.data,
+    required Widget child,
   }) : super(key: key, child: child);
 
   // This is a built in method which you can use to check if
@@ -67,14 +67,14 @@ class StateContainer extends StatefulWidget {
   // You must pass through a child.
   final Widget child;
 
-  StateContainer({@required this.child});
+  StateContainer({required this.child});
 
   // This is the secret sauce. Write your own 'of' method that will behave
   // Exactly like MediaQuery.of and Theme.of
   // It basically says 'get the data from the widget of this type.
   static StateContainerState of(BuildContext context) {
     return context
-        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()
+        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()!
         .data;
   }
 
@@ -93,8 +93,8 @@ class StateContainerState extends State<StateContainer> {
   // Minimum receive = 0.000001 NANO
   String receiveThreshold = BigInt.from(10).pow(24).toString();
 
-  AppWallet wallet;
-  String currencyLocale;
+  AppWallet? wallet;
+  String? currencyLocale;
   Locale deviceLocale = Locale('en', 'US');
   AvailableCurrency curCurrency = AvailableCurrency(AvailableCurrencyEnum.USD);
   LanguageSetting curLanguage = LanguageSetting(AvailableLanguage.DEFAULT);
@@ -105,39 +105,38 @@ class StateContainerState extends State<StateContainer> {
   Account selectedAccount =
       Account(id: 1, name: "AB", index: 0, lastAccess: 0, selected: true);
   // Two most recently used accounts
-  Account recentLast;
-  Account recentSecondLast;
+  Account? recentLast;
+  Account? recentSecondLast;
 
   // Natricon true
   bool natriconOn = true;
   Map<String, String> natriconNonce = Map<String, String>();
 
   // Active alert
-  AlertResponseItem activeAlert;
-  AlertResponseItem settingsAlert;
+  AlertResponseItem? activeAlert;
+  AlertResponseItem? settingsAlert;
   bool activeAlertIsRead = true;
 
   // If callback is locked
   bool _locked = false;
 
   // Initial deep link
-  String initialDeepLink;
+  String? initialDeepLink;
   // Deep link changes
-  StreamSubscription _deepLinkSub;
+  StreamSubscription? _deepLinkSub;
 
   List<String> pendingRequests = [];
   List<String> alreadyReceived = [];
 
-  // List of Verified Nano Ninja Nodes
-  bool nanoNinjaUpdated = false;
-  List<NinjaNode> nanoNinjaNodes;
+  bool representativeUpdated = false;
+  List<RepresentativeNode>? representativeNodes;
 
   // When wallet is encrypted
-  String encryptedSecret;
+  String? encryptedSecret;
 
-  void updateNinjaNodes(List<NinjaNode> list) {
+  void updateRepresentativeNodes(List<RepresentativeNode> list) {
     setState(() {
-      nanoNinjaNodes = list;
+      representativeNodes = list;
     });
   }
 
@@ -148,7 +147,7 @@ class StateContainerState extends State<StateContainer> {
   }
 
   void updateActiveAlert(
-      AlertResponseItem active, AlertResponseItem settingsAlert) {
+      AlertResponseItem? active, AlertResponseItem? settingsAlert) {
     setState(() {
       this.activeAlert = active;
       if (settingsAlert != null) {
@@ -172,7 +171,7 @@ class StateContainerState extends State<StateContainer> {
     });
   }
 
-  String getNatriconNonce(String address) {
+  String? getNatriconNonce(String? address) {
     if (this.natriconNonce.containsKey(address)) {
       return this.natriconNonce[address];
     }
@@ -191,7 +190,7 @@ class StateContainerState extends State<StateContainer> {
           localeString = languageLocales[0].languageCode;
         }
       }
-      AlertResponseItem alert =
+      AlertResponseItem? alert =
           await sl.get<AccountService>().getAlert(localeString);
       if (alert == null) {
         updateActiveAlert(null, null);
@@ -220,19 +219,19 @@ class StateContainerState extends State<StateContainer> {
     }
   }
 
-  Future<void> checkAndCacheNinjaAPIResponse() async {
-    List<NinjaNode> nodes;
-    if ((await sl.get<SharedPrefsUtil>().getNinjaAPICache()) == null) {
-      nodes = await NinjaAPI.getVerifiedNodes();
+  Future<void> checkAndCacheRepresentatives() async {
+    List<RepresentativeNode>? nodes;
+    if ((await sl.get<SharedPrefsUtil>().getRepresentativesCache()) == null) {
+      nodes = await NanoCommunityAPI.getVerifiedNodes();
       setState(() {
-        nanoNinjaNodes = nodes;
-        nanoNinjaUpdated = true;
+        representativeNodes = nodes;
+        representativeUpdated = true;
       });
     } else {
-      nodes = await NinjaAPI.getCachedVerifiedNodes();
+      nodes = await NanoCommunityAPI.getCachedVerifiedNodes();
       setState(() {
-        nanoNinjaNodes = nodes;
-        nanoNinjaUpdated = false;
+        representativeNodes = nodes;
+        representativeUpdated = false;
       });
     }
   }
@@ -266,13 +265,12 @@ class StateContainerState extends State<StateContainer> {
       });
     });
     // Get initial deep link
-    getInitialLink().then((initialLink) {
+    AppLinks().getInitialLinkString().then((initialLink) {
       setState(() {
         initialDeepLink = initialLink;
       });
     });
-    // Cache ninja API if don't already have it
-    checkAndCacheNinjaAPIResponse();
+    checkAndCacheRepresentatives();
     // Update alert
     checkAndUpdateAlerts();
     // Get natricon pref
@@ -282,13 +280,13 @@ class StateContainerState extends State<StateContainer> {
   }
 
   // Subscriptions
-  StreamSubscription<ConnStatusEvent> _connStatusSub;
-  StreamSubscription<SubscribeEvent> _subscribeEventSub;
-  StreamSubscription<PriceEvent> _priceEventSub;
-  StreamSubscription<CallbackEvent> _callbackSub;
-  StreamSubscription<ErrorEvent> _errorSub;
-  StreamSubscription<FcmUpdateEvent> _fcmUpdateSub;
-  StreamSubscription<AccountModifiedEvent> _accountModifiedSub;
+  StreamSubscription<ConnStatusEvent>? _connStatusSub;
+  StreamSubscription<SubscribeEvent>? _subscribeEventSub;
+  StreamSubscription<PriceEvent>? _priceEventSub;
+  StreamSubscription<CallbackEvent>? _callbackSub;
+  StreamSubscription<ErrorEvent>? _errorSub;
+  StreamSubscription<FcmUpdateEvent>? _fcmUpdateSub;
+  StreamSubscription<AccountModifiedEvent>? _accountModifiedSub;
 
   // Register RX event listenerss
   void _registerBus() {
@@ -299,6 +297,10 @@ class StateContainerState extends State<StateContainer> {
     _priceEventSub =
         EventTaxiImpl.singleton().registerTo<PriceEvent>().listen((event) {
       // PriceResponse's get pushed periodically, it wasn't a request we made so don't pop the queue
+      final AppWallet? wallet = this.wallet;
+      if (wallet == null) {
+        return;
+      }
       setState(() {
         wallet.btcPrice = event.response.btcPrice.toString();
         wallet.localCurrencyPrice = event.response.price.toString();
@@ -326,7 +328,7 @@ class StateContainerState extends State<StateContainer> {
       if (wallet != null) {
         sl.get<SharedPrefsUtil>().getNotificationsOn().then((enabled) {
           sl.get<AccountService>().sendRequest(FcmUpdateRequest(
-              account: wallet.address,
+              account: wallet?.address,
               fcmToken: event.token,
               enabled: enabled));
         });
@@ -347,6 +349,8 @@ class StateContainerState extends State<StateContainer> {
       } else {
         // Remove account
         updateRecentlyUsedAccounts().then((_) {
+          final Account? recentLast = this.recentLast;
+          final Account? recentSecondLast = this.recentSecondLast;
           if (event.account.index == selectedAccount.index &&
               recentLast != null) {
             sl.get<DBHelper>().changeAccount(recentLast);
@@ -366,6 +370,9 @@ class StateContainerState extends State<StateContainer> {
           } else if (event.account.index == selectedAccount.index) {
             getSeed().then((seed) {
               sl.get<DBHelper>().getMainAccount(seed).then((mainAccount) {
+                if (mainAccount == null) {
+                  return;
+                }
                 sl.get<DBHelper>().changeAccount(mainAccount);
                 setState(() {
                   selectedAccount = mainAccount;
@@ -380,7 +387,7 @@ class StateContainerState extends State<StateContainer> {
       }
     });
     // Deep link has been updated
-    _deepLinkSub = getLinksStream().listen((String link) {
+    _deepLinkSub = AppLinks().stringLinkStream.listen((String link) {
       setState(() {
         initialDeepLink = link;
       });
@@ -394,34 +401,18 @@ class StateContainerState extends State<StateContainer> {
   }
 
   void _destroyBus() {
-    if (_connStatusSub != null) {
-      _connStatusSub.cancel();
-    }
-    if (_subscribeEventSub != null) {
-      _subscribeEventSub.cancel();
-    }
-    if (_priceEventSub != null) {
-      _priceEventSub.cancel();
-    }
-    if (_callbackSub != null) {
-      _callbackSub.cancel();
-    }
-    if (_errorSub != null) {
-      _errorSub.cancel();
-    }
-    if (_fcmUpdateSub != null) {
-      _fcmUpdateSub.cancel();
-    }
-    if (_accountModifiedSub != null) {
-      _accountModifiedSub.cancel();
-    }
-    if (_deepLinkSub != null) {
-      _deepLinkSub.cancel();
-    }
+    _connStatusSub?.cancel();
+    _subscribeEventSub?.cancel();
+    _priceEventSub?.cancel();
+    _callbackSub?.cancel();
+    _errorSub?.cancel();
+    _fcmUpdateSub?.cancel();
+    _accountModifiedSub?.cancel();
+    _deepLinkSub?.cancel();
   }
 
   // Update the global wallet instance with a new address
-  Future<void> updateWallet({Account account}) async {
+  Future<void> updateWallet({required Account account}) async {
     String address = NanoUtil.seedToAddress(await getSeed(), account.index);
     account.address = address;
     selectedAccount = account;
@@ -534,7 +525,8 @@ class StateContainerState extends State<StateContainer> {
   /// Handle account_subscribe response
   void handleSubscribeResponse(SubscribeResponse response) {
     // Combat spam by raising minimum receive if pending block count is large enough
-    if (response.pendingCount != null && response.pendingCount > 50) {
+    int? pendingCount = response.pendingCount;
+    if (pendingCount != null && pendingCount > 50) {
       // Bump min receive to 0.05 NANO
       receiveThreshold = BigInt.from(5).pow(28).toString();
     }
@@ -546,11 +538,16 @@ class StateContainerState extends State<StateContainer> {
       });
     });
     // Server gives us a UUID for future requests on subscribe
-    if (response.uuid != null) {
-      sl.get<SharedPrefsUtil>().setUuid(response.uuid);
+    String? uuid = response.uuid;
+    if (uuid != null) {
+      sl.get<SharedPrefsUtil>().setUuid(uuid);
     }
     EventTaxiImpl.singleton().fire(ConfirmationHeightChangedEvent(
         confirmationHeight: response.confirmationHeight));
+    final AppWallet? wallet = this.wallet;
+    if (wallet == null) {
+      return;
+    }
     setState(() {
       wallet.loading = false;
       wallet.frontier = response.frontier;
@@ -559,10 +556,11 @@ class StateContainerState extends State<StateContainer> {
       wallet.openBlock = response.openBlock;
       wallet.blockCount = response.blockCount;
       wallet.confirmationHeight = response.confirmationHeight;
-      if (response.balance == null) {
+      String? balance = response.balance;
+      if (balance == null) {
         wallet.accountBalance = BigInt.from(0);
       } else {
-        wallet.accountBalance = BigInt.tryParse(response.balance);
+        wallet.accountBalance = BigInt.tryParse(balance) ?? BigInt.from(0);
       }
       wallet.localCurrencyPrice = response.price.toString();
       wallet.btcPrice = response.btcPrice.toString();
@@ -584,70 +582,83 @@ class StateContainerState extends State<StateContainer> {
     }
     PendingResponseItem pendingItem = PendingResponseItem(
         hash: resp.hash, source: resp.account, amount: resp.amount);
-    String receivedHash = await handlePendingItem(pendingItem);
-    if (receivedHash != null) {
+    String? receivedHash = await handlePendingItem(pendingItem);
+    String? account = resp.account;
+    String? amount = resp.amount;
+    if (receivedHash != null && account != null && amount != null) {
       AccountHistoryResponseItem histItem = AccountHistoryResponseItem(
           type: BlockTypes.RECEIVE,
-          account: resp.account,
-          amount: resp.amount,
+          account: account,
+          amount: amount,
           hash: receivedHash);
-      if (!wallet.history.contains(histItem)) {
+      if (!wallet!.history.contains(histItem)) {
         setState(() {
-          wallet.history.insert(0, histItem);
-          wallet.accountBalance += BigInt.parse(resp.amount);
+          wallet!.history.insert(0, histItem);
+          wallet!.accountBalance += BigInt.parse(amount);
           // Send list to home screen
           EventTaxiImpl.singleton()
-              .fire(HistoryHomeEvent(items: wallet.history));
+              .fire(HistoryHomeEvent(items: wallet!.history));
         });
       }
     }
   }
 
-  Future<String> handlePendingItem(PendingResponseItem item) async {
-    if (pendingRequests.contains(item.hash)) {
+  Future<String?> handlePendingItem(PendingResponseItem item) async {
+    String? hash = item.hash;
+    String? amount = item.amount;
+    String? account = wallet?.address;
+    if (hash == null || amount == null || account == null) {
       return null;
     }
-    pendingRequests.add(item.hash);
-    BigInt amountBigInt = BigInt.tryParse(item.amount);
+    if (pendingRequests.contains(hash)) {
+      return null;
+    }
+    pendingRequests.add(hash);
+    BigInt? amountBigInt = BigInt.tryParse(amount);
     sl.get<Logger>().d("Handling ${item.hash} pending");
     if (amountBigInt != null) {
       if (amountBigInt < BigInt.parse(receiveThreshold)) {
-        pendingRequests.remove(item.hash);
+        pendingRequests.remove(hash);
         return null;
       }
     }
-    if (wallet.openBlock == null) {
+    if (wallet!.openBlock == null) {
       // Publish open
       sl.get<Logger>().d("Handling ${item.hash} as open");
       try {
         ProcessResponse resp = await sl.get<AccountService>().requestOpen(
-            item.amount, item.hash, wallet.address, await _getPrivKey());
-        wallet.openBlock = resp.hash;
-        wallet.frontier = resp.hash;
-        pendingRequests.remove(item.hash);
-        alreadyReceived.add(item.hash);
+            amount, hash, account, await _getPrivKey());
+        wallet!.openBlock = resp.hash;
+        wallet!.frontier = resp.hash;
+        pendingRequests.remove(hash);
+        alreadyReceived.add(hash);
         return resp.hash;
       } catch (e) {
-        pendingRequests.remove(item.hash);
+        pendingRequests.remove(hash);
         sl.get<Logger>().e("Error creating open", error: e);
       }
     } else {
       // Publish receive
       sl.get<Logger>().d("Handling ${item.hash} as receive");
+      String? frontier = wallet!.frontier;
+      if (frontier == null) {
+        pendingRequests.remove(hash);
+        return null;
+      }
       try {
         ProcessResponse resp = await sl.get<AccountService>().requestReceive(
-            wallet.representative,
-            wallet.frontier,
-            item.amount,
-            item.hash,
-            wallet.address,
+            wallet!.representative,
+            frontier,
+            amount,
+            hash,
+            account,
             await _getPrivKey());
-        wallet.frontier = resp.hash;
-        pendingRequests.remove(item.hash);
-        alreadyReceived.add(item.hash);
+        wallet!.frontier = resp.hash;
+        pendingRequests.remove(hash);
+        alreadyReceived.add(hash);
         return resp.hash;
       } catch (e) {
-        pendingRequests.remove(item.hash);
+        pendingRequests.remove(hash);
         sl.get<Logger>().e("Error creating receive", error: e);
       }
     }
@@ -660,8 +671,9 @@ class StateContainerState extends State<StateContainer> {
         await sl.get<DBHelper>().getAccounts(await getSeed());
     List<String> addressToRequest = [];
     accounts.forEach((account) {
-      if (account.address != null) {
-        addressToRequest.add(account.address);
+      String? address = account.address;
+      if (address != null) {
+        addressToRequest.add(address);
       }
     });
     AccountsBalancesResponse resp = await sl
@@ -670,9 +682,12 @@ class StateContainerState extends State<StateContainer> {
     sl.get<DBHelper>().getAccounts(await getSeed()).then((accounts) {
       accounts.forEach((account) {
         resp.balances.forEach((address, balance) {
-          String combinedBalance = (BigInt.tryParse(balance.balance) +
-                  BigInt.tryParse(balance.pending))
-              .toString();
+          BigInt? confirmed = BigInt.tryParse(balance.balance ?? "");
+          BigInt? pending = BigInt.tryParse(balance.pending ?? "");
+          if (confirmed == null || pending == null) {
+            return;
+          }
+          String combinedBalance = (confirmed + pending).toString();
           if (address == account.address &&
               combinedBalance != account.balance) {
             sl.get<DBHelper>().updateAccountBalance(account, combinedBalance);
@@ -684,10 +699,10 @@ class StateContainerState extends State<StateContainer> {
 
   Future<void> requestUpdate({bool pending = true}) async {
     if (wallet != null &&
-        wallet.address != null &&
-        Address(wallet.address).isValid()) {
-      String uuid = await sl.get<SharedPrefsUtil>().getUuid();
-      String fcmToken;
+        wallet!.address != null &&
+        Address(wallet!.address).isValid()) {
+      String? uuid = await sl.get<SharedPrefsUtil>().getUuid();
+      String? fcmToken;
       bool notificationsEnabled;
       try {
         fcmToken = await FirebaseMessaging.instance.getToken();
@@ -699,7 +714,7 @@ class StateContainerState extends State<StateContainer> {
       }
       sl.get<AccountService>().clearQueue();
       sl.get<AccountService>().queueRequest(SubscribeRequest(
-          account: wallet.address,
+          account: wallet!.address,
           currency: curCurrency.getIso4217Code(),
           uuid: uuid,
           fcmToken: fcmToken,
@@ -711,70 +726,79 @@ class StateContainerState extends State<StateContainer> {
       // This is can still be improved because history excludes change/open, blockCount doesn't
       // Get largest count we have + 5 (just a safe-buffer)
       int count = 500;
-      if (wallet.history != null && wallet.history.length > 1) {
+      if (wallet!.history.length > 1) {
         count = 50;
       }
       try {
+        String? historyAccount = wallet!.address;
+        if (historyAccount == null) {
+          return;
+        }
         AccountHistoryResponse resp = await sl
             .get<AccountService>()
-            .requestAccountHistory(wallet.address, count: count);
+            .requestAccountHistory(historyAccount, count: count);
         _requestBalances();
         bool postedToHome = false;
         // Iterate list in reverse (oldest to newest block)
         for (AccountHistoryResponseItem item in resp.history) {
           // If current list doesn't contain this item, insert it and the rest of the items in list and exit loop
-          if (!wallet.history.contains(item)) {
+          if (!wallet!.history.contains(item)) {
             int startIndex = 0; // Index to start inserting into the list
-            int lastIndex = resp.history.indexWhere((item) => wallet.history
+            int lastIndex = resp.history.indexWhere((item) => wallet!.history
                 .contains(
                     item)); // Last index of historyResponse to insert to (first index where item exists in wallet history)
             lastIndex = lastIndex <= 0 ? resp.history.length : lastIndex;
             setState(() {
-              wallet.history
+              wallet!.history
                   .insertAll(0, resp.history.getRange(startIndex, lastIndex));
               // Send list to home screen
               EventTaxiImpl.singleton()
-                  .fire(HistoryHomeEvent(items: wallet.history));
+                  .fire(HistoryHomeEvent(items: wallet!.history));
             });
             postedToHome = true;
             break;
           }
         }
         setState(() {
-          wallet.historyLoading = false;
+          wallet!.historyLoading = false;
         });
         if (!postedToHome) {
           EventTaxiImpl.singleton()
-              .fire(HistoryHomeEvent(items: wallet.history));
+              .fire(HistoryHomeEvent(items: wallet!.history));
         }
         sl.get<AccountService>().pop();
         sl.get<AccountService>().processQueue();
         // Receive pendings
         if (pending) {
           pendingRequests.clear();
+          String? pendingAccount = wallet!.address;
+          if (pendingAccount == null) {
+            return;
+          }
           PendingResponse pendingResp = await sl
               .get<AccountService>()
-              .getPending(wallet.address, max(wallet.blockCount ?? 0, 10),
+              .getPending(pendingAccount, max(wallet!.blockCount, 10),
                   threshold: receiveThreshold);
           // Initiate receive/open request for each pending
           for (String hash in pendingResp.blocks.keys) {
-            PendingResponseItem pendingResponseItem = pendingResp.blocks[hash];
+            PendingResponseItem pendingResponseItem = pendingResp.blocks[hash]!;
             pendingResponseItem.hash = hash;
-            String receivedHash = await handlePendingItem(pendingResponseItem);
-            if (receivedHash != null) {
+            String? receivedHash = await handlePendingItem(pendingResponseItem);
+            String? source = pendingResponseItem.source;
+            String? amount = pendingResponseItem.amount;
+            if (receivedHash != null && source != null && amount != null) {
               AccountHistoryResponseItem histItem = AccountHistoryResponseItem(
                   type: BlockTypes.RECEIVE,
-                  account: pendingResponseItem.source,
-                  amount: pendingResponseItem.amount,
+                  account: source,
+                  amount: amount,
                   hash: receivedHash);
-              if (!wallet.history.contains(histItem)) {
+              if (!wallet!.history.contains(histItem)) {
                 setState(() {
-                  wallet.history.insert(0, histItem);
-                  wallet.accountBalance +=
-                      BigInt.parse(pendingResponseItem.amount);
+                  wallet!.history.insert(0, histItem);
+                  wallet!.accountBalance += BigInt.parse(amount);
                   // Send list to home screen
                   EventTaxiImpl.singleton()
-                      .fire(HistoryHomeEvent(items: wallet.history));
+                      .fire(HistoryHomeEvent(items: wallet!.history));
                 });
               }
             }
@@ -789,10 +813,10 @@ class StateContainerState extends State<StateContainer> {
 
   Future<void> requestSubscribe() async {
     if (wallet != null &&
-        wallet.address != null &&
-        Address(wallet.address).isValid()) {
-      String uuid = await sl.get<SharedPrefsUtil>().getUuid();
-      String fcmToken;
+        wallet!.address != null &&
+        Address(wallet!.address).isValid()) {
+      String? uuid = await sl.get<SharedPrefsUtil>().getUuid();
+      String? fcmToken;
       bool notificationsEnabled;
       try {
         fcmToken = await FirebaseMessaging.instance.getToken();
@@ -804,7 +828,7 @@ class StateContainerState extends State<StateContainer> {
       }
       sl.get<AccountService>().removeSubscribeHistoryPendingFromQueue();
       sl.get<AccountService>().queueRequest(SubscribeRequest(
-          account: wallet.address,
+          account: wallet!.address,
           currency: curCurrency.getIso4217Code(),
           uuid: uuid,
           fcmToken: fcmToken,
@@ -828,12 +852,14 @@ class StateContainerState extends State<StateContainer> {
   }
 
   Future<String> getSeed() async {
-    String seed;
+    String? encryptedSecret = this.encryptedSecret;
     if (encryptedSecret != null) {
-      seed = NanoHelpers.byteToHex(NanoCrypt.decrypt(
+      return NanoHelpers.byteToHex(NanoCrypt.decrypt(
           encryptedSecret, await sl.get<Vault>().getSessionKey()));
-    } else {
-      seed = await sl.get<Vault>().getSeed();
+    }
+    String? seed = await sl.get<Vault>().getSeed();
+    if (seed == null) {
+      throw StateError("No seed in vault");
     }
     return seed;
   }

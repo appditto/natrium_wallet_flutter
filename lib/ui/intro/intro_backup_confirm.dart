@@ -104,7 +104,7 @@ class _IntroBackupConfirmState extends State<IntroBackupConfirm> {
                           AppButtonType.PRIMARY,
                           AppLocalization.of(context).yes.toUpperCase(),
                           Dimens.BUTTON_TOP_DIMENS, onPressed: () async {
-                        String pin = await Navigator.of(context).push(
+                        String? pin = await Navigator.of(context).push(
                             MaterialPageRoute(builder: (BuildContext context) {
                           return new PinScreen(
                             PinOverlayType.NEW_PIN,

@@ -18,3 +18,5 @@
 -keep class com.bottlerocketstudios.** { *; }
 ## File picker
 -keep class androidx.lifecycle.DefaultLifecycleObserver
+## Play Core is only referenced by Flutter deferred components, which this app does not use
+-dontwarn com.google.android.play.core.**

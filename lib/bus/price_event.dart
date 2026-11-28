@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/network/model/response/price_response.dar
 class PriceEvent implements Event {
   final PriceResponse response;
 
-  PriceEvent({this.response});
+  PriceEvent({required this.response});
 }

@@ -26,7 +26,7 @@ import 'package:natrium_wallet_flutter/ui/util/routes.dart';
 import 'package:natrium_wallet_flutter/styles.dart';
 import 'package:natrium_wallet_flutter/app_icons.dart';
 import 'package:natrium_wallet_flutter/util/nanoutil.dart';
-import 'package:natrium_wallet_flutter/util/ninja/ninja_node.dart';
+import 'package:natrium_wallet_flutter/util/nanocommunity/representative_node.dart';
 import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
 import 'package:natrium_wallet_flutter/util/biometrics.dart';
 import 'package:natrium_wallet_flutter/util/numberutil.dart';
@@ -41,9 +41,9 @@ class AppChangeRepresentativeSheet {
   // State variables
   bool _addressCopied = false;
   // Timer reference so we can cancel repeated events
-  Timer _addressCopiedTimer;
+  Timer? _addressCopiedTimer;
 
-  StreamSubscription<AuthenticatedEvent> _authSub;
+  StreamSubscription<AuthenticatedEvent>? _authSub;
 
   void _registerBus(BuildContext context) {
     _authSub = EventTaxiImpl.singleton()
@@ -56,9 +56,7 @@ class AppChangeRepresentativeSheet {
   }
 
   void _destroyBus() {
-    if (_authSub != null) {
-      _authSub.cancel();
-    }
+    _authSub?.cancel();
   }
 
   Future<bool> _onWillPop() async {
@@ -66,11 +64,12 @@ class AppChangeRepresentativeSheet {
     return true;
   }
 
-  _getRepresentativeWidgets(BuildContext context, List<NinjaNode> list) {
+  _getRepresentativeWidgets(BuildContext context, List<RepresentativeNode>? list) {
     if (list == null) return [];
     List<Widget> ret = [];
     list.forEach((node) {
-      if (node.alias != null && node.alias.trim().length > 0) {
+      String? alias = node.alias;
+      if (alias != null && alias.trim().length > 0) {
         ret.add(_buildSingleRepresentative(
           node,
           context,
@@ -90,10 +89,10 @@ class AppChangeRepresentativeSheet {
           ),
         ),
         children: _getRepresentativeWidgets(
-            context, StateContainer.of(context).nanoNinjaNodes));
+            context, StateContainer.of(context).representativeNodes));
   }
 
-  String _sanitizeAlias(String alias) {
+  String _sanitizeAlias(String? alias) {
     if (alias != null) {
       return alias.replaceAll(RegExp(r'[^a-zA-Z_.!?_;:-]'), '');
     }
@@ -101,9 +100,9 @@ class AppChangeRepresentativeSheet {
   }
 
   bool _animationOpen = false;
-  NinjaNode _rep;
+  RepresentativeNode? _rep;
 
-  _buildSingleRepresentative(NinjaNode rep, BuildContext context) {
+  _buildSingleRepresentative(RepresentativeNode rep, BuildContext context) {
     return Container(
       child: Column(
         children: <Widget>[
@@ -226,7 +225,7 @@ class AppChangeRepresentativeSheet {
                                       fontFamily: 'Nunito Sans'),
                                 ),
                                 TextSpan(
-                                  text: (rep.uptime).toStringAsFixed(2),
+                                  text: rep.uptime.toStringAsFixed(2),
                                   style: TextStyle(
                                       color: StateContainer.of(context)
                                           .curTheme
@@ -299,22 +298,29 @@ class AppChangeRepresentativeSheet {
         StateContainer.of(context).curTheme.animationOverlayMedium,
         onPoppedCallback: () => _animationOpen = false));
     // If account isnt open, just store the account in sharedprefs
-    if (StateContainer.of(context).wallet.openBlock == null) {
-      await sl.get<SharedPrefsUtil>().setRepresentative(_rep.account);
-      StateContainer.of(context).wallet.representative = _rep.account;
+    if (StateContainer.of(context).wallet!.openBlock == null) {
+      String representative = _rep!.account;
+      await sl.get<SharedPrefsUtil>().setRepresentative(representative);
+      StateContainer.of(context).wallet!.representative = representative;
       UIUtil.showSnackbar(AppLocalization.of(context).changeRepSucces, context);
       Navigator.of(context).popUntil(RouteUtils.withNameLike('/home'));
     } else {
       try {
+        String representative = _rep!.account;
+        String? address = StateContainer.of(context).wallet!.address;
+        String? frontier = StateContainer.of(context).wallet!.frontier;
+        if (address == null || frontier == null) {
+          throw StateError("Missing address or frontier");
+        }
         ProcessResponse resp = await sl.get<AccountService>().requestChange(
-            StateContainer.of(context).wallet.address,
-            _rep.account,
-            StateContainer.of(context).wallet.frontier,
-            StateContainer.of(context).wallet.accountBalance.toString(),
+            address,
+            representative,
+            frontier,
+            StateContainer.of(context).wallet!.accountBalance.toString(),
             NanoUtil.seedToPrivate(await StateContainer.of(context).getSeed(),
                 StateContainer.of(context).selectedAccount.index));
-        StateContainer.of(context).wallet.representative = _rep.account;
-        StateContainer.of(context).wallet.frontier = resp.hash;
+        StateContainer.of(context).wallet!.representative = representative;
+        StateContainer.of(context).wallet!.frontier = resp.hash;
         UIUtil.showSnackbar(
             AppLocalization.of(context).changeRepSucces, context);
         Navigator.of(context).popUntil(RouteUtils.withNameLike('/home'));
@@ -460,14 +466,12 @@ class AppChangeRepresentativeSheet {
                                       onTap: () {
                                         Clipboard.setData(new ClipboardData(
                                             text: StateContainer.of(context)
-                                                .wallet
+                                                .wallet!
                                                 .representative));
                                         setState(() {
                                           _addressCopied = true;
                                         });
-                                        if (_addressCopiedTimer != null) {
-                                          _addressCopiedTimer.cancel();
-                                        }
+                                        _addressCopiedTimer?.cancel();
                                         _addressCopiedTimer = new Timer(
                                             const Duration(milliseconds: 800),
                                             () {
@@ -500,7 +504,7 @@ class AppChangeRepresentativeSheet {
                                         child: UIUtil.threeLineAddressText(
                                             context,
                                             StateContainer.of(context)
-                                                .wallet
+                                                .wallet!
                                                 .representative,
                                             type: _addressCopied
                                                 ? ThreeLineAddressTextType
@@ -544,7 +548,7 @@ class AppChangeRepresentativeSheet {
                                     AppLocalization.of(context).pickFromList,
                                     Dimens.BUTTON_TOP_DIMENS,
                                     disabled: StateContainer.of(context)
-                                            .nanoNinjaNodes ==
+                                            .representativeNodes ==
                                         null,
                                     onPressed: () {
                                       showDialog(
@@ -588,8 +592,9 @@ class AppChangeRepresentativeSheet {
 
   Future<void> authenticateWithPin(String rep, BuildContext context) async {
     // PIN Authentication
-    String expectedPin = await sl.get<Vault>().getPin();
-    bool auth = await Navigator.of(context)
+    String? expectedPin = await sl.get<Vault>().getPin();
+    if (expectedPin == null) return;
+    bool? auth = await Navigator.of(context)
         .push(MaterialPageRoute(builder: (BuildContext context) {
       return new PinScreen(
         PinOverlayType.ENTER_PIN,

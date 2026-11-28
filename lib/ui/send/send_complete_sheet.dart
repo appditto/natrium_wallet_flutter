@@ -15,20 +15,19 @@ import 'package:natrium_wallet_flutter/util/numberutil.dart';
 class SendCompleteSheet extends StatefulWidget {
   final String amountRaw;
   final String destination;
-  final String contactName;
-  final String localAmount;
-  final PaymentRequestMessage paymentRequest;
-  final int natriconNonce;
+  final String? contactName;
+  final String? localAmount;
+  final PaymentRequestMessage? paymentRequest;
+  final int? natriconNonce;
 
-  SendCompleteSheet({this.amountRaw, this.destination, this.contactName, this.localAmount, this.paymentRequest, this.natriconNonce}) : super();  
+  SendCompleteSheet({required this.amountRaw, required this.destination, this.contactName, this.localAmount, this.paymentRequest, this.natriconNonce}) : super();  
 
   _SendCompleteSheetState createState() => _SendCompleteSheetState();
 }
 
 class _SendCompleteSheetState extends State<SendCompleteSheet> {
-  String amount;
-  String destinationAltered;
-  bool isMantaTransaction;
+  late String amount;
+  late String destinationAltered;
 
   @override
   void initState() {
@@ -45,11 +44,11 @@ class _SendCompleteSheetState extends State<SendCompleteSheet> {
           "~";
     }
     destinationAltered = widget.destination.replaceAll("xrb_", "nano_");
-    isMantaTransaction = widget.paymentRequest != null;
   }
 
   @override
   Widget build(BuildContext context) {
+    PaymentRequestMessage? paymentRequest = widget.paymentRequest;
     return SafeArea(
         minimum: EdgeInsets.only(
             bottom: MediaQuery.of(context).size.height * 0.035),
@@ -167,11 +166,11 @@ class _SendCompleteSheetState extends State<SendCompleteSheet> {
                             .backgroundDarkest,
                         borderRadius: BorderRadius.circular(25),
                       ),
-                      child:  isMantaTransaction
+                      child:  paymentRequest != null
                           ? Column(
                               children: <Widget>[
                                 AutoSizeText(
-                                  widget.paymentRequest.merchant.name,
+                                  paymentRequest.merchant.name,
                                   minFontSize: 12,
                                   stepGranularity: 0.1,
                                   maxLines: 1,
@@ -182,7 +181,7 @@ class _SendCompleteSheetState extends State<SendCompleteSheet> {
                                   height: 2,
                                 ),
                                 AutoSizeText(
-                                  widget.paymentRequest.merchant.address,
+                                  paymentRequest.merchant.address ?? "",
                                   minFontSize: 10,
                                   maxLines: 2,
                                   textAlign: TextAlign.center,

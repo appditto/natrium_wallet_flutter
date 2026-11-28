@@ -16,7 +16,7 @@ class MnemonicDisplay extends StatefulWidget {
   final bool showButton;
 
   MnemonicDisplay(
-      {@required this.wordList,
+      {required this.wordList,
       this.obscureSeed = false,
       this.showButton = true});
 
@@ -25,9 +25,9 @@ class MnemonicDisplay extends StatefulWidget {
 
 class _MnemonicDisplayState extends State<MnemonicDisplay> {
   static final List<String> _obscuredSeed = List.filled(24, '•' * 6);
-  bool _seedCopied;
-  bool _seedObscured;
-  Timer _seedCopiedTimer;
+  late bool _seedCopied;
+  late bool _seedObscured;
+  Timer? _seedCopiedTimer;
 
   @override
   void initState() {
@@ -152,9 +152,7 @@ class _MnemonicDisplayState extends State<MnemonicDisplay> {
                   setState(() {
                     _seedCopied = true;
                   });
-                  if (_seedCopiedTimer != null) {
-                    _seedCopiedTimer.cancel();
-                  }
+                  _seedCopiedTimer?.cancel();
                   _seedCopiedTimer =
                       new Timer(const Duration(milliseconds: 1500), () {
                     setState(() {

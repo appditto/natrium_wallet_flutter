@@ -5,6 +5,7 @@ import 'package:flare_flutter/flare_actor.dart';
 import 'package:flare_flutter/flare_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show Intl;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:event_taxi/event_taxi.dart';
 import 'package:logger/logger.dart';
@@ -51,7 +52,7 @@ import 'package:natrium_wallet_flutter/bus/events.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class AppHomePage extends StatefulWidget {
-  PriceConversion priceConversion;
+  PriceConversion? priceConversion;
 
   AppHomePage({this.priceConversion}) : super();
 
@@ -62,33 +63,34 @@ class AppHomePage extends StatefulWidget {
 class _AppHomePageState extends State<AppHomePage>
     with
         WidgetsBindingObserver,
-        SingleTickerProviderStateMixin,
+        SingleTickerProviderStateMixin
+    implements
         FlareController {
   final GlobalKey<ScaffoldState> _scaffoldKey = new GlobalKey<ScaffoldState>();
   final Logger log = sl.get<Logger>();
 
   // Controller for placeholder card animations
-  AnimationController _placeholderCardAnimationController;
-  Animation<double> _opacityAnimation;
-  bool _animationDisposed;
+  late AnimationController _placeholderCardAnimationController;
+  late Animation<double> _opacityAnimation;
+  late bool _animationDisposed;
 
   // Manta
-  bool mantaAnimationOpen;
+  late bool mantaAnimationOpen;
 
   // Receive card instance
-  ReceiveSheet receive;
+  ReceiveSheet? receive;
 
   // A separate unfortunate instance of this list, is a little unfortunate
   // but seems the only way to handle the animations
   final Map<String, GlobalKey<AnimatedListState>> _listKeyMap = Map();
-  final Map<String, ListModel<AccountHistoryResponseItem>> _historyListMap =
+  final Map<String?, ListModel<AccountHistoryResponseItem>> _historyListMap =
       Map();
 
   // List of contacts (Store it so we only have to query the DB once for transaction cards)
-  List<Contact> _contacts = List();
+  List<Contact> _contacts = [];
 
   // Price conversion state (BTC, NANO, NONE)
-  PriceConversion _priceConversion;
+  late PriceConversion _priceConversion;
 
   bool _isRefreshing = false;
 
@@ -96,16 +98,19 @@ class _AppHomePageState extends State<AppHomePage>
   bool _lockTriggered = false;
 
   // Main card height
-  double mainCardHeight;
+  late double mainCardHeight;
   double settingsIconMarginTop = 5;
   // FCM instance
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
 
   // Animation for swiping to send
-  ActorAnimation _sendSlideAnimation;
-  ActorAnimation _sendSlideReleaseAnimation;
-  double _fanimationPosition;
+  ActorAnimation? _sendSlideAnimation;
+  ActorAnimation? _sendSlideReleaseAnimation;
+  double _fanimationPosition = 0.0;
   bool releaseAnimation = false;
+
+  @override
+  ValueNotifier<bool> isActive = ValueNotifier<bool>(true);
 
   void initialize(FlutterActorArtboard actor) {
     _fanimationPosition = 0.0;
@@ -117,13 +122,12 @@ class _AppHomePageState extends State<AppHomePage>
 
   bool advance(FlutterActorArtboard artboard, double elapsed) {
     if (releaseAnimation) {
-      _sendSlideReleaseAnimation.apply(
-          _sendSlideReleaseAnimation.duration * (1 - _fanimationPosition),
-          artboard,
-          1.0);
+      ActorAnimation release = _sendSlideReleaseAnimation!;
+      release.apply(
+          release.duration * (1 - _fanimationPosition), artboard, 1.0);
     } else {
-      _sendSlideAnimation.apply(
-          _sendSlideAnimation.duration * _fanimationPosition, artboard, 1.0);
+      ActorAnimation pull = _sendSlideAnimation!;
+      pull.apply(pull.duration * _fanimationPosition, artboard, 1.0);
     }
     return true;
   }
@@ -134,7 +138,7 @@ class _AppHomePageState extends State<AppHomePage>
         .getAccounts(await StateContainer.of(context).getSeed());
     for (Account a in accounts) {
       if (a.address == account &&
-          a.address != StateContainer.of(context).wallet.address) {
+          a.address != StateContainer.of(context).wallet!.address) {
         await sl.get<DBHelper>().changeAccount(a);
         EventTaxiImpl.singleton()
             .fire(AccountChangedEvent(account: a, delayPop: true));
@@ -145,7 +149,7 @@ class _AppHomePageState extends State<AppHomePage>
   /// Notification includes which account its for, automatically switch to it if they're entering app from notification
   Future<void> _chooseCorrectAccountFromNotification(dynamic message) async {
     if (message.containsKey("account")) {
-      String account = message['account'];
+      String? account = message['account'];
       if (account != null) {
         await _switchToAccount(account);
       }
@@ -165,19 +169,19 @@ class _AppHomePageState extends State<AppHomePage>
             sl.get<SharedPrefsUtil>().setNotificationsOn(true);
           }
         });
-        _firebaseMessaging.getToken().then((String token) {
+        _firebaseMessaging.getToken().then((String? token) {
           if (token != null) {
             EventTaxiImpl.singleton().fire(FcmUpdateEvent(token: token));
           }
         });
       } else {
         sl.get<SharedPrefsUtil>().setNotificationsOn(false).then((_) {
-          _firebaseMessaging.getToken().then((String token) {
+          _firebaseMessaging.getToken().then((String? token) {
             EventTaxiImpl.singleton().fire(FcmUpdateEvent(token: token));
           });
         });
       }
-      String token = await _firebaseMessaging.getToken();
+      String? token = await _firebaseMessaging.getToken();
       if (token != null) {
         EventTaxiImpl.singleton().fire(FcmUpdateEvent(token: token));
       }
@@ -192,11 +196,7 @@ class _AppHomePageState extends State<AppHomePage>
     _registerBus();
     this.mantaAnimationOpen = false;
     WidgetsBinding.instance.addObserver(this);
-    if (widget.priceConversion != null) {
-      _priceConversion = widget.priceConversion;
-    } else {
-      _priceConversion = PriceConversion.BTC;
-    }
+    _priceConversion = widget.priceConversion ?? PriceConversion.BTC;
     // Main Card Size
     if (_priceConversion == PriceConversion.BTC) {
       mainCardHeight = 120;
@@ -305,11 +305,11 @@ class _AppHomePageState extends State<AppHomePage>
     });
   }
 
-  StreamSubscription<ConfirmationHeightChangedEvent> _confirmEventSub;
-  StreamSubscription<HistoryHomeEvent> _historySub;
-  StreamSubscription<ContactModifiedEvent> _contactModifiedSub;
-  StreamSubscription<DisableLockTimeoutEvent> _disableLockSub;
-  StreamSubscription<AccountChangedEvent> _switchAccountSub;
+  late StreamSubscription<ConfirmationHeightChangedEvent> _confirmEventSub;
+  late StreamSubscription<HistoryHomeEvent> _historySub;
+  late StreamSubscription<ContactModifiedEvent> _contactModifiedSub;
+  late StreamSubscription<DisableLockTimeoutEvent> _disableLockSub;
+  late StreamSubscription<AccountChangedEvent> _switchAccountSub;
 
   void _registerBus() {
     _historySub = EventTaxiImpl.singleton()
@@ -343,8 +343,8 @@ class _AppHomePageState extends State<AppHomePage>
         .registerTo<AccountChangedEvent>()
         .listen((event) {
       setState(() {
-        StateContainer.of(context).wallet.loading = true;
-        StateContainer.of(context).wallet.historyLoading = true;
+        StateContainer.of(context).wallet!.loading = true;
+        StateContainer.of(context).wallet!.historyLoading = true;
         _startAnimation();
         StateContainer.of(context).updateWallet(account: event.account);
         currentConfHeight = -1;
@@ -375,21 +375,11 @@ class _AppHomePageState extends State<AppHomePage>
   }
 
   void _destroyBus() {
-    if (_historySub != null) {
-      _historySub.cancel();
-    }
-    if (_contactModifiedSub != null) {
-      _contactModifiedSub.cancel();
-    }
-    if (_disableLockSub != null) {
-      _disableLockSub.cancel();
-    }
-    if (_switchAccountSub != null) {
-      _switchAccountSub.cancel();
-    }
-    if (_confirmEventSub != null) {
-      _confirmEventSub.cancel();
-    }
+    _historySub.cancel();
+    _contactModifiedSub.cancel();
+    _disableLockSub.cancel();
+    _switchAccountSub.cancel();
+    _confirmEventSub.cancel();
   }
 
   int currentConfHeight = -1;
@@ -398,54 +388,34 @@ class _AppHomePageState extends State<AppHomePage>
     setState(() {
       currentConfHeight = confirmationHeight + 1;
     });
-    if (!_historyListMap
-        .containsKey(StateContainer.of(context).wallet.address)) {
+    ListModel<AccountHistoryResponseItem>? historyList =
+        _historyListMap[StateContainer.of(context).wallet!.address];
+    if (historyList == null) {
       return;
     }
-    List<int> unconfirmedUpdate = List();
-    List<int> confirmedUpdate = List();
-    for (int i = 0;
-        i <
-            _historyListMap[StateContainer.of(context).wallet.address]
-                .items
-                .length;
-        i++) {
-      if ((_historyListMap[StateContainer.of(context).wallet.address][i]
-                      .confirmed ==
-                  null ||
-              _historyListMap[StateContainer.of(context).wallet.address][i]
-                  .confirmed) &&
-          _historyListMap[StateContainer.of(context).wallet.address][i]
-                  .height !=
-              null &&
-          confirmationHeight <
-              _historyListMap[StateContainer.of(context).wallet.address][i]
-                  .height) {
+    List<int> unconfirmedUpdate = [];
+    List<int> confirmedUpdate = [];
+    for (int i = 0; i < historyList.items.length; i++) {
+      bool? confirmed = historyList[i].confirmed;
+      int? height = historyList[i].height;
+      if ((confirmed == null || confirmed) &&
+          height != null &&
+          confirmationHeight < height) {
         unconfirmedUpdate.add(i);
-      } else if ((_historyListMap[StateContainer.of(context).wallet.address][i]
-                      .confirmed ==
-                  null ||
-              !_historyListMap[StateContainer.of(context).wallet.address][i]
-                  .confirmed) &&
-          _historyListMap[StateContainer.of(context).wallet.address][i]
-                  .height !=
-              null &&
-          confirmationHeight >=
-              _historyListMap[StateContainer.of(context).wallet.address][i]
-                  .height) {
+      } else if ((confirmed == null || !confirmed) &&
+          height != null &&
+          confirmationHeight >= height) {
         confirmedUpdate.add(i);
       }
     }
     unconfirmedUpdate.forEach((element) {
       setState(() {
-        _historyListMap[StateContainer.of(context).wallet.address][element]
-            .confirmed = false;
+        historyList[element].confirmed = false;
       });
     });
     confirmedUpdate.forEach((element) {
       setState(() {
-        _historyListMap[StateContainer.of(context).wallet.address][element]
-            .confirmed = true;
+        historyList[element].confirmed = true;
       });
     });
   }
@@ -463,7 +433,7 @@ class _AppHomePageState extends State<AppHomePage>
       case AppLifecycleState.resumed:
         cancelLockEvent();
         StateContainer.of(context).reconnect();
-        if (!StateContainer.of(context).wallet.loading &&
+        if (!StateContainer.of(context).wallet!.loading &&
             StateContainer.of(context).initialDeepLink != null &&
             !_lockTriggered) {
           handleDeepLink(StateContainer.of(context).initialDeepLink);
@@ -478,15 +448,13 @@ class _AppHomePageState extends State<AppHomePage>
   }
 
   // To lock and unlock the app
-  StreamSubscription<dynamic> lockStreamListener;
+  StreamSubscription<dynamic>? lockStreamListener;
 
   Future<void> setAppLockEvent() async {
     if (((await sl.get<SharedPrefsUtil>().getLock()) ||
             StateContainer.of(context).encryptedSecret != null) &&
         !_lockDisabled) {
-      if (lockStreamListener != null) {
-        lockStreamListener.cancel();
-      }
+      lockStreamListener?.cancel();
       Future<dynamic> delayed = new Future.delayed(
           (await sl.get<SharedPrefsUtil>().getLockTimeout()).getDuration());
       delayed.then((_) {
@@ -508,9 +476,7 @@ class _AppHomePageState extends State<AppHomePage>
   }
 
   Future<void> cancelLockEvent() async {
-    if (lockStreamListener != null) {
-      lockStreamListener.cancel();
-    }
+    lockStreamListener?.cancel();
   }
 
   // Used to build list items that haven't been removed.
@@ -523,31 +489,24 @@ class _AppHomePageState extends State<AppHomePage>
     if (StateContainer.of(context).activeAlert != null) {
       localIndex -= 1;
     }
-    String displayName = smallScreen(context)
-        ? _historyListMap[StateContainer.of(context).wallet.address][localIndex]
-            .getShorterString()
-        : _historyListMap[StateContainer.of(context).wallet.address][localIndex]
-            .getShortString();
+    AccountHistoryResponseItem item =
+        _historyListMap[StateContainer.of(context).wallet!.address]![localIndex];
+    String? displayName = smallScreen(context)
+        ? item.getShorterString()
+        : item.getShortString();
     _contacts.forEach((contact) {
-      if (contact.address ==
-          _historyListMap[StateContainer.of(context).wallet.address][localIndex]
-              .account
-              .replaceAll("xrb_", "nano_")) {
+      if (contact.address == item.account.replaceAll("xrb_", "nano_")) {
         displayName = contact.name;
       }
     });
 
-    return _buildTransactionCard(
-        _historyListMap[StateContainer.of(context).wallet.address][localIndex],
-        animation,
-        displayName,
-        context);
+    return _buildTransactionCard(item, animation, displayName!, context);
   }
 
   // Return widget for list
   Widget _getListWidget(BuildContext context) {
     if (StateContainer.of(context).wallet == null ||
-        StateContainer.of(context).wallet.historyLoading) {
+        StateContainer.of(context).wallet!.historyLoading) {
       // Loading Animation
       return ReactiveRefreshIndicator(
           backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
@@ -578,7 +537,7 @@ class _AppHomePageState extends State<AppHomePage>
                   "Sent", "1,00000", "123456789121234", context),
             ],
           ));
-    } else if (StateContainer.of(context).wallet.history.length == 0) {
+    } else if (StateContainer.of(context).wallet!.history.length == 0) {
       _disposeAnimation();
       return ReactiveRefreshIndicator(
         backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
@@ -612,17 +571,16 @@ class _AppHomePageState extends State<AppHomePage>
     if (StateContainer.of(context).activeAlert != null) {
       // Setup history list
       if (!_listKeyMap
-          .containsKey("${StateContainer.of(context).wallet.address}alert")) {
-        _listKeyMap.putIfAbsent(
-            "${StateContainer.of(context).wallet.address}alert",
+          .containsKey("${StateContainer.of(context).wallet!.address}alert")) {
+        GlobalKey<AnimatedListState> listKey = _listKeyMap.putIfAbsent(
+            "${StateContainer.of(context).wallet!.address}alert",
             () => GlobalKey<AnimatedListState>());
         setState(() {
           _historyListMap.putIfAbsent(
-            StateContainer.of(context).wallet.address,
+            StateContainer.of(context).wallet!.address,
             () => ListModel<AccountHistoryResponseItem>(
-              listKey: _listKeyMap[
-                  "${StateContainer.of(context).wallet.address}alert"],
-              initialItems: StateContainer.of(context).wallet.history,
+              listKey: listKey,
+              initialItems: StateContainer.of(context).wallet!.history,
             ),
           );
         });
@@ -630,10 +588,10 @@ class _AppHomePageState extends State<AppHomePage>
       return ReactiveRefreshIndicator(
         backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
         child: AnimatedList(
-          key: _listKeyMap["${StateContainer.of(context).wallet.address}alert"],
+          key: _listKeyMap["${StateContainer.of(context).wallet!.address}alert"],
           padding: EdgeInsetsDirectional.fromSTEB(0, 5.0, 0, 15.0),
           initialItemCount:
-              _historyListMap[StateContainer.of(context).wallet.address]
+              _historyListMap[StateContainer.of(context).wallet!.address]!
                       .length +
                   1,
           itemBuilder: _buildItem,
@@ -644,16 +602,16 @@ class _AppHomePageState extends State<AppHomePage>
     }
     // Setup history list
     if (!_listKeyMap
-        .containsKey("${StateContainer.of(context).wallet.address}")) {
-      _listKeyMap.putIfAbsent("${StateContainer.of(context).wallet.address}",
+        .containsKey("${StateContainer.of(context).wallet!.address}")) {
+      GlobalKey<AnimatedListState> listKey = _listKeyMap.putIfAbsent(
+          "${StateContainer.of(context).wallet!.address}",
           () => GlobalKey<AnimatedListState>());
       setState(() {
         _historyListMap.putIfAbsent(
-          StateContainer.of(context).wallet.address,
+          StateContainer.of(context).wallet!.address,
           () => ListModel<AccountHistoryResponseItem>(
-            listKey:
-                _listKeyMap["${StateContainer.of(context).wallet.address}"],
-            initialItems: StateContainer.of(context).wallet.history,
+            listKey: listKey,
+            initialItems: StateContainer.of(context).wallet!.history,
           ),
         );
       });
@@ -661,10 +619,10 @@ class _AppHomePageState extends State<AppHomePage>
     return ReactiveRefreshIndicator(
       backgroundColor: StateContainer.of(context).curTheme.backgroundDark,
       child: AnimatedList(
-        key: _listKeyMap[StateContainer.of(context).wallet.address],
+        key: _listKeyMap[StateContainer.of(context).wallet!.address],
         padding: EdgeInsetsDirectional.fromSTEB(0, 5.0, 0, 15.0),
         initialItemCount:
-            _historyListMap[StateContainer.of(context).wallet.address].length,
+            _historyListMap[StateContainer.of(context).wallet!.address]!.length,
         itemBuilder: _buildItem,
       ),
       onRefresh: _refresh,
@@ -696,50 +654,52 @@ class _AppHomePageState extends State<AppHomePage>
   /// Required to do it this way for the animation
   ///
   void diffAndUpdateHistoryList(List<AccountHistoryResponseItem> newList) {
-    if (newList == null ||
-        newList.length == 0 ||
-        _historyListMap[StateContainer.of(context).wallet.address] == null)
+    if (newList.length == 0) {
       return;
+    }
+    ListModel<AccountHistoryResponseItem>? historyList =
+        _historyListMap[StateContainer.of(context).wallet!.address];
+    if (historyList == null) {
+      return;
+    }
     // Get items not in current list, and add them from top-down
     newList.reversed
-        .where((item) =>
-            !_historyListMap[StateContainer.of(context).wallet.address]
-                .items
-                .contains(item))
+        .where((item) => !historyList.items.contains(item))
         .forEach((historyItem) {
       setState(() {
-        _historyListMap[StateContainer.of(context).wallet.address]
-            .insertAtTop(historyItem);
+        historyList.insertAtTop(historyItem);
       });
     });
     // Re-subscribe if missing data
-    if (StateContainer.of(context).wallet.loading) {
+    if (StateContainer.of(context).wallet!.loading) {
       StateContainer.of(context).requestSubscribe();
     } else {
       updateConfirmationHeights(
-          StateContainer.of(context).wallet.confirmationHeight);
+          StateContainer.of(context).wallet!.confirmationHeight);
     }
   }
 
   Future<void> handleDeepLink(link) async {
     Address address = Address(link);
-    if (address.isValid()) {
-      String amount;
-      String contactName;
+    String? destination = address.address;
+    if (destination != null && address.isValid()) {
+      String? amount;
+      String? contactName;
       bool sufficientBalance = false;
-      if (address.amount != null) {
-        BigInt amountBigInt = BigInt.tryParse(address.amount);
+      String? linkAmount = address.amount;
+      if (linkAmount != null) {
+        BigInt? amountBigInt = BigInt.tryParse(linkAmount);
         // Require minimum 1 rai to send, and make sure sufficient balance
         if (amountBigInt != null && amountBigInt >= BigInt.from(10).pow(24)) {
-          if (StateContainer.of(context).wallet.accountBalance > amountBigInt) {
+          if (StateContainer.of(context).wallet!.accountBalance > amountBigInt) {
             sufficientBalance = true;
           }
-          amount = address.amount;
+          amount = linkAmount;
         }
       }
       // See if a contact
-      Contact contact =
-          await sl.get<DBHelper>().getContactWithAddress(address.address);
+      Contact? contact =
+          await sl.get<DBHelper>().getContactWithAddress(destination);
       if (contact != null) {
         contactName = contact.name;
       }
@@ -751,7 +711,7 @@ class _AppHomePageState extends State<AppHomePage>
             context: context,
             widget: SendConfirmSheet(
                 amountRaw: amount,
-                destination: address.address,
+                destination: destination,
                 contactName: contactName));
       } else {
         // Go to send with address
@@ -760,7 +720,7 @@ class _AppHomePageState extends State<AppHomePage>
             widget: SendSheet(
                 localCurrency: StateContainer.of(context).curCurrency,
                 contact: contact,
-                address: address.address,
+                address: destination,
                 quickSendAmount: amount != null ? amount : null));
       }
     } else if (MantaWallet.parseUrl(link) != null) {
@@ -793,15 +753,17 @@ class _AppHomePageState extends State<AppHomePage>
         onPoppedCallback: () => mantaAnimationOpen = false));
   }
 
-  void paintQrCode({String address}) {
+  void paintQrCode({String? address}) {
     QrPainter painter = QrPainter(
-      data:
-          address == null ? StateContainer.of(context).wallet.address : address,
+      data: address ?? StateContainer.of(context).wallet!.address!,
       version: 6,
       gapless: false,
       errorCorrectionLevel: QrErrorCorrectLevel.Q,
     );
     painter.toImageData(MediaQuery.of(context).size.width).then((byteData) {
+      if (byteData == null) {
+        return;
+      }
       setState(() {
         receive = ReceiveSheet(
           qrWidget: Container(
@@ -960,7 +922,7 @@ class _AppHomePageState extends State<AppHomePage>
                               return;
                             }
                             Sheets.showAppHeightEightSheet(
-                                context: context, widget: receive);
+                                context: context, widget: receive!);
                           },
                           highlightColor: receive != null
                               ? StateContainer.of(context).curTheme.background40
@@ -982,7 +944,7 @@ class _AppHomePageState extends State<AppHomePage>
     );
   }
 
-  Widget _buildRemoteMessageCard(AlertResponseItem alert) {
+  Widget _buildRemoteMessageCard(AlertResponseItem? alert) {
     if (alert == null) {
       return SizedBox();
     }
@@ -1022,7 +984,7 @@ class _AppHomePageState extends State<AppHomePage>
       actionExtentRatio: 0.35,
       movementDuration: Duration(milliseconds: 300),
       enabled: StateContainer.of(context).wallet != null &&
-          StateContainer.of(context).wallet.accountBalance > BigInt.zero,
+          StateContainer.of(context).wallet!.accountBalance > BigInt.zero,
       onTriggered: (preempt) {
         if (preempt) {
           setState(() {
@@ -1727,7 +1689,7 @@ class _AppHomePageState extends State<AppHomePage>
   // Get balance display
   Widget _getBalanceWidget() {
     if (StateContainer.of(context).wallet == null ||
-        StateContainer.of(context).wallet.loading) {
+        StateContainer.of(context).wallet!.loading) {
       // Placeholder for balance text
       return Container(
         child: Column(
@@ -1905,11 +1867,12 @@ class _AppHomePageState extends State<AppHomePage>
                     _priceConversion == PriceConversion.BTC
                         ? Text(
                             StateContainer.of(context)
-                                .wallet
+                                .wallet!
                                 .getLocalCurrencyPrice(
                                     StateContainer.of(context).curCurrency,
                                     locale: StateContainer.of(context)
-                                        .currencyLocale),
+                                            .currencyLocale ??
+                                        Intl.getCurrentLocale()),
                             textAlign: TextAlign.center,
                             style: AppStyles.textStyleCurrencyAlt(context))
                         : SizedBox(height: 0),
@@ -1929,7 +1892,7 @@ class _AppHomePageState extends State<AppHomePage>
                                   TextSpan(
                                     text: "Ӿ" +
                                         StateContainer.of(context)
-                                            .wallet
+                                            .wallet!
                                             .getAccountBalanceDisplay(),
                                     style: _priceConversion ==
                                             PriceConversion.BTC
@@ -1972,7 +1935,7 @@ class _AppHomePageState extends State<AppHomePage>
                                               .curTheme
                                               .text60,
                                   size: 14),
-                              Text(StateContainer.of(context).wallet.btcPrice,
+                              Text(StateContainer.of(context).wallet!.btcPrice,
                                   textAlign: TextAlign.center,
                                   style:
                                       AppStyles.textStyleCurrencyAlt(context)),
@@ -1992,7 +1955,8 @@ class TransactionDetailsSheet extends StatefulWidget {
   final String address;
   final String displayName;
 
-  TransactionDetailsSheet({this.hash, this.address, this.displayName})
+  TransactionDetailsSheet(
+      {required this.hash, required this.address, required this.displayName})
       : super();
 
   _TransactionDetailsSheetState createState() =>
@@ -2003,7 +1967,7 @@ class _TransactionDetailsSheetState extends State<TransactionDetailsSheet> {
   // Current state references
   bool _addressCopied = false;
   // Timer reference so we can cancel repeated events
-  Timer _addressCopiedTimer;
+  Timer? _addressCopiedTimer;
 
   @override
   Widget build(BuildContext context) {
@@ -2042,9 +2006,7 @@ class _TransactionDetailsSheetState extends State<TransactionDetailsSheet> {
                               _addressCopied = true;
                             });
                           }
-                          if (_addressCopiedTimer != null) {
-                            _addressCopiedTimer.cancel();
-                          }
+                          _addressCopiedTimer?.cancel();
                           _addressCopiedTimer =
                               new Timer(const Duration(milliseconds: 800), () {
                             if (mounted) {
@@ -2134,7 +2096,7 @@ class _SizeTransitionNoClip extends AnimatedWidget {
   final Widget child;
 
   const _SizeTransitionNoClip(
-      {@required Animation<double> sizeFactor, this.child})
+      {required Animation<double> sizeFactor, required this.child})
       : super(listenable: sizeFactor);
 
   @override

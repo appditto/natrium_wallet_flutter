@@ -144,20 +144,23 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Future<void> authenticateWithPin({bool transitions = false}) async {
-    String expectedPin = await sl.get<Vault>().getPin();
+    String? expectedPin = await sl.get<Vault>().getPin();
+    if (expectedPin == null) {
+      throw StateError("No PIN in vault");
+    }
     bool auth = false;
     if (transitions) {
       auth = await Navigator.of(context).push(
         MaterialPageRoute(builder: (BuildContext context) {
           return _buildPinScreen(context, expectedPin);
         }),
-      );
+      ) ?? false;
     } else {
       auth = await Navigator.of(context).push(
         NoPushTransitionRoute(builder: (BuildContext context) {
           return _buildPinScreen(context, expectedPin);
         }),
-      );
+      ) ?? false;
     }
     await Future.delayed(Duration(milliseconds: 200));
     if (mounted) {
@@ -174,7 +177,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Future<void> _authenticate({bool transitions = false}) async {
     // Test if user is locked out
     // Get duration of lockout
-    DateTime lockUntil = await sl.get<SharedPrefsUtil>().getLockDate();
+    DateTime? lockUntil = await sl.get<SharedPrefsUtil>().getLockDate();
     if (lockUntil == null) {
       await sl.get<SharedPrefsUtil>().resetLockAttempts();
     } else {

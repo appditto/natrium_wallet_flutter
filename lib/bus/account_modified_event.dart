@@ -5,5 +5,5 @@ class AccountModifiedEvent implements Event {
   final Account account;
   final bool deleted;
 
-  AccountModifiedEvent({this.account, this.deleted = false});
+  AccountModifiedEvent({required this.account, this.deleted = false});
 }

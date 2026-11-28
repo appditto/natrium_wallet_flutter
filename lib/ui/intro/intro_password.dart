@@ -19,26 +19,25 @@ import 'package:natrium_wallet_flutter/model/vault.dart';
 import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
 
 class IntroPassword extends StatefulWidget {
-  final String seed;
+  final String? seed;
   IntroPassword({this.seed});
   @override
   _IntroPasswordState createState() => _IntroPasswordState();
 }
 
 class _IntroPasswordState extends State<IntroPassword> {
-  FocusNode createPasswordFocusNode;
-  TextEditingController createPasswordController;
-  FocusNode confirmPasswordFocusNode;
-  TextEditingController confirmPasswordController;
+  late FocusNode createPasswordFocusNode;
+  late TextEditingController createPasswordController;
+  late FocusNode confirmPasswordFocusNode;
+  late TextEditingController confirmPasswordController;
 
-  String passwordError;
+  String? passwordError;
 
-  bool passwordsMatch;
+  bool passwordsMatch = false;
 
   @override
   void initState() {
     super.initState();
-    this.passwordsMatch = false;
     this.createPasswordFocusNode = FocusNode();
     this.confirmPasswordFocusNode = FocusNode();
     this.createPasswordController = TextEditingController();
@@ -233,9 +232,7 @@ class _IntroPasswordState extends State<IntroPassword> {
                                       alignment: AlignmentDirectional(0, 0),
                                       margin: EdgeInsets.only(top: 3),
                                       child: Text(
-                                          this.passwordError == null
-                                              ? ""
-                                              : passwordError,
+                                          this.passwordError ?? "",
                                           style: TextStyle(
                                             fontSize: 14.0,
                                             color: StateContainer.of(context)
@@ -286,6 +283,7 @@ class _IntroPasswordState extends State<IntroPassword> {
   }
 
   Future<void> submitAndEncrypt() async {
+    final String? importedSeed = widget.seed;
     if (createPasswordController.text.isEmpty ||
         confirmPasswordController.text.isEmpty) {
       if (mounted) {
@@ -300,17 +298,17 @@ class _IntroPasswordState extends State<IntroPassword> {
           passwordError = AppLocalization.of(context).passwordsDontMatch;
         });
       }
-    } else if (widget.seed != null) {
+    } else if (importedSeed != null) {
       String encryptedSeed = NanoHelpers.byteToHex(
-          NanoCrypt.encrypt(widget.seed, confirmPasswordController.text));
+          NanoCrypt.encrypt(importedSeed, confirmPasswordController.text));
       await sl.get<Vault>().setSeed(encryptedSeed);
       StateContainer.of(context).setEncryptedSecret(NanoHelpers.byteToHex(
           NanoCrypt.encrypt(
-              widget.seed, await sl.get<Vault>().getSessionKey())));
+              importedSeed, await sl.get<Vault>().getSessionKey())));
       await sl.get<DBHelper>().dropAccounts();
-      await NanoUtil().loginAccount(widget.seed, context);
+      await NanoUtil().loginAccount(importedSeed, context);
       StateContainer.of(context).requestUpdate();
-      String pin = await Navigator.of(context)
+      String? pin = await Navigator.of(context)
           .push(MaterialPageRoute(builder: (BuildContext context) {
         return PinScreen(PinOverlayType.NEW_PIN);
       }));

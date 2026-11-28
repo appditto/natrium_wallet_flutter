@@ -18,7 +18,7 @@ class AppButton {
   // Primary button builder
   static Widget buildAppButton(BuildContext context, AppButtonType type,
       String buttonText, List<double> dimens,
-      {Function onPressed, bool disabled = false}) {
+      {Function? onPressed, bool disabled = false}) {
     switch (type) {
       case AppButtonType.PRIMARY:
         return Expanded(

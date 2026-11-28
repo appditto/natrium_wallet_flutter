@@ -2,34 +2,34 @@ import 'package:flutter/material.dart';
 
 class FlatButton extends StatelessWidget {
   final Widget child;
-  final VoidCallback onPressed;
-  final VoidCallback onLongPress;
-  final ValueChanged<bool> onHighlightChanged;
-  final MouseCursor mouseCursor;
-  final ButtonTextTheme textTheme;
-  final Color textColor;
-  final Color disabledTextColor;
-  final Color color;
-  final Color disabledColor;
-  final Color focusColor;
-  final Color hoverColor;
-  final Color highlightColor;
-  final Color splashColor;
-  final Brightness colorBrightness;
-  final EdgeInsetsGeometry padding;
-  final VisualDensity visualDensity;
-  final ShapeBorder shape;
+  final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
+  final ValueChanged<bool>? onHighlightChanged;
+  final MouseCursor? mouseCursor;
+  final ButtonTextTheme? textTheme;
+  final Color? textColor;
+  final Color? disabledTextColor;
+  final Color? color;
+  final Color? disabledColor;
+  final Color? focusColor;
+  final Color? hoverColor;
+  final Color? highlightColor;
+  final Color? splashColor;
+  final Brightness? colorBrightness;
+  final EdgeInsetsGeometry? padding;
+  final VisualDensity? visualDensity;
+  final OutlinedBorder? shape;
   final Clip clipBehavior;
-  final FocusNode focusNode;
+  final FocusNode? focusNode;
   final bool autofocus;
-  final MaterialTapTargetSize materialTapTargetSize;
-  final double height;
-  final double minWidth;
+  final MaterialTapTargetSize? materialTapTargetSize;
+  final double? height;
+  final double? minWidth;
 
   FlatButton({
-    Key key,
-    @required this.onPressed,
-    @required this.child,
+    Key? key,
+    required this.onPressed,
+    required this.child,
     this.onLongPress,
     this.onHighlightChanged,
     this.mouseCursor,
@@ -58,19 +58,19 @@ class FlatButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // Convert FlatButton properties to TextButton properties.
     final ButtonStyle style = ButtonStyle(
-      backgroundColor: MaterialStateProperty.resolveWith<Color>(
+      backgroundColor: MaterialStateProperty.resolveWith<Color?>(
         (Set<MaterialState> states) {
           if (states.contains(MaterialState.disabled)) return disabledColor;
           return color;
         },
       ),
-      foregroundColor: MaterialStateProperty.resolveWith<Color>(
+      foregroundColor: MaterialStateProperty.resolveWith<Color?>(
         (Set<MaterialState> states) {
           if (states.contains(MaterialState.disabled)) return disabledTextColor;
           return textColor;
         },
       ),
-      overlayColor: MaterialStateProperty.resolveWith<Color>(
+      overlayColor: MaterialStateProperty.resolveWith<Color?>(
         (Set<MaterialState> states) {
           if (states.contains(MaterialState.pressed)) return splashColor;
           if (states.contains(MaterialState.hovered)) return hoverColor;
@@ -80,11 +80,9 @@ class FlatButton extends StatelessWidget {
       ),
       mouseCursor:
           mouseCursor != null ? MaterialStateProperty.all(mouseCursor) : null,
-      shape: shape != null
-          ? MaterialStateProperty.all(shape)
-          : MaterialStateProperty.all(
-              RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
-      padding: MaterialStateProperty.all(padding),
+      shape: MaterialStateProperty.all(
+          shape ?? RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
+      padding: padding != null ? MaterialStateProperty.all(padding!) : null,
       visualDensity: visualDensity,
       tapTargetSize: materialTapTargetSize ?? MaterialTapTargetSize.padded,
       minimumSize: (height != null || minWidth != null)

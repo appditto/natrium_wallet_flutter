@@ -6,5 +6,5 @@ enum ConnectionStatus { CONNECTED, DISCONNECTED }
 class ConnStatusEvent implements Event {
   final ConnectionStatus status;
 
-  ConnStatusEvent({this.status});
+  ConnStatusEvent({required this.status});
 }

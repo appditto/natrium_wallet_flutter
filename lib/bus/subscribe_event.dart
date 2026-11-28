@@ -4,5 +4,5 @@ import 'package:natrium_wallet_flutter/network/model/response/subscribe_response
 class SubscribeEvent implements Event {
   final SubscribeResponse response;
 
-  SubscribeEvent({this.response});
+  SubscribeEvent({required this.response});
 }

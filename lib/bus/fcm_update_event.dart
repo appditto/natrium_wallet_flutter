@@ -1,7 +1,7 @@
 import 'package:event_taxi/event_taxi.dart';
 
 class FcmUpdateEvent implements Event {
-  final String token;
+  final String? token;
 
-  FcmUpdateEvent({this.token});
+  FcmUpdateEvent({required this.token});
 }

@@ -74,7 +74,7 @@ abstract class SlideToDismissDelegate {
     this.crossAxisEndOffset = 0.0,
     this.onWillDismiss,
     this.closeOnCanceled = false,
-  }) : assert(dismissThresholds != null);
+  });
 
   /// The offset threshold the item has to be dragged in order to be considered
   /// dismissed.
@@ -92,13 +92,13 @@ abstract class SlideToDismissDelegate {
   final Map<SlideActionType, double> dismissThresholds;
 
   /// Called when the widget has been dismissed, after finishing resizing.
-  final DismissSlideActionCallback onDismissed;
+  final DismissSlideActionCallback? onDismissed;
 
   /// Called before the widget is dismissed. If the call returns false, the
   /// item will not be dismissed.
   ///
   /// If null, the widget will always be dismissed.
-  final SlideActionWillBeDismissed onWillDismiss;
+  final SlideActionWillBeDismissed? onWillDismiss;
 
   /// Specifies to close this slidable after canceling dismiss.
   ///
@@ -106,13 +106,13 @@ abstract class SlideToDismissDelegate {
   final bool closeOnCanceled;
 
   /// Called when the widget changes size (i.e., when contracting before being dismissed).
-  final VoidCallback onResize;
+  final VoidCallback? onResize;
 
   /// The amount of time the widget will spend contracting before [onDismissed] is called.
   ///
   /// If null, the widget will not contract and [onDismissed] will be called
   /// immediately after the widget is dismissed.
-  final Duration resizeDuration;
+  final Duration? resizeDuration;
 
   /// Defines the end offset across the main axis after the card is dismissed.
   ///
@@ -138,13 +138,13 @@ abstract class SlideToDismissDelegate {
 /// The further slide action will grow faster than the other ones.
 class SlideToDismissDrawerDelegate extends SlideToDismissDelegate {
   const SlideToDismissDrawerDelegate({
-    Map<SlideActionType, double> dismissThresholds:
+    Map<SlideActionType, double> dismissThresholds =
         const <SlideActionType, double>{},
-    VoidCallback onResize,
-    DismissSlideActionCallback onDismissed,
-    Duration resizeDuration = _kResizeDuration,
+    VoidCallback? onResize,
+    DismissSlideActionCallback? onDismissed,
+    Duration? resizeDuration = _kResizeDuration,
     double crossAxisEndOffset = 0.0,
-    SlideActionWillBeDismissed onWillDismiss,
+    SlideActionWillBeDismissed? onWillDismiss,
     bool closeOnCanceled = false,
   }) : super(
           dismissThresholds: dismissThresholds,
@@ -199,7 +199,7 @@ class SlideToDismissDrawerDelegate extends SlideToDismissDelegate {
                           position: actionExtent *
                               (ctx.state.actionCount - index - 1),
                           extent: extentAnimations[index].value,
-                          child: ctx.state.actionDelegate.build(
+                          child: ctx.state.actionDelegate!.build(
                               context,
                               displayIndex,
                               ctx.state.overallMoveAnimation,
@@ -262,9 +262,9 @@ class SlideActionBuilderDelegate extends SlideActionDelegate {
   ///
   /// The [builder] must not be null. The [actionCount] argument must not be positive.
   const SlideActionBuilderDelegate({
-    @required this.builder,
-    @required this.actionCount,
-  }) : assert(actionCount != null && actionCount >= 0);
+    required this.builder,
+    required this.actionCount,
+  }) : assert(actionCount >= 0);
 
   /// Called to build slide actions.
   ///
@@ -297,11 +297,11 @@ class SlideActionListDelegate extends SlideActionDelegate {
   ///
   /// The [actions] argument must not be null.
   const SlideActionListDelegate({
-    @required this.actions,
+    required this.actions,
   });
 
   /// The slide actions.
-  final List<Widget> actions;
+  final List<Widget>? actions;
 
   @override
   int get actionCount => actions?.length ?? 0;
@@ -309,7 +309,7 @@ class SlideActionListDelegate extends SlideActionDelegate {
   @override
   Widget build(BuildContext context, int index, Animation<double> animation,
           SlidableRenderingMode step) =>
-      actions[index];
+      actions![index];
 }
 
 /// A handle to various properties useful while calling [SlidableDelegate.buildActions].
@@ -331,7 +331,7 @@ class SlidableDelegateContext {
   List<Widget> buildActions(BuildContext context) {
     return List.generate(
         state.actionCount,
-        (int index) => state.actionDelegate.build(context, index,
+        (int index) => state.actionDelegate!.build(context, index,
             state.actionsMoveAnimation, SlidableRenderingMode.slide));
   }
 
@@ -347,7 +347,10 @@ class SlidableDelegateContext {
         : constraints.maxHeight;
   }
 
-  Positioned createPositioned({Widget child, double extent, double position}) {
+  Positioned createPositioned(
+      {required Widget child,
+      required double extent,
+      required double position}) {
     return new Positioned(
       left: state.directionIsXAxis ? (showActions ? position : null) : 0.0,
       right: state.directionIsXAxis ? (showActions ? null : position) : 0.0,
@@ -377,7 +380,7 @@ abstract class SlidableDelegate {
   ///
   /// The [fastThreshold] argument must be positive.
   const SlidableDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   })  : fastThreshold = fastThreshold ?? _kFastThreshold,
         assert(fastThreshold == null || fastThreshold >= .0,
             'fastThreshold must be positive');
@@ -390,7 +393,7 @@ abstract class SlidableDelegate {
 
 abstract class SlidableStackDelegate extends SlidableDelegate {
   const SlidableStackDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   }) : super(fastThreshold: fastThreshold);
 
   @override
@@ -426,7 +429,7 @@ abstract class SlidableStackDelegate extends SlidableDelegate {
 /// A delegate that creates slide actions which stretch while the item is sliding.
 class SlidableStrechDelegate extends SlidableStackDelegate {
   const SlidableStrechDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   }) : super(
           fastThreshold: fastThreshold,
         );
@@ -468,7 +471,7 @@ class SlidableStrechDelegate extends SlidableStackDelegate {
 /// A delegate that creates slide actions which stay behind the item while it's sliding.
 class SlidableBehindDelegate extends SlidableStackDelegate {
   const SlidableBehindDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   }) : super(
           fastThreshold: fastThreshold,
         );
@@ -501,7 +504,7 @@ class SlidableBehindDelegate extends SlidableStackDelegate {
 /// A delegate that creates slide actions which follow the item while it's sliding.
 class SlidableScrollDelegate extends SlidableStackDelegate {
   const SlidableScrollDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   }) : super(
           fastThreshold: fastThreshold,
         );
@@ -545,7 +548,7 @@ class SlidableScrollDelegate extends SlidableStackDelegate {
 /// A delegate that creates slide actions which animate like drawers while the item is sliding.
 class SlidableDrawerDelegate extends SlidableStackDelegate {
   const SlidableDrawerDelegate({
-    double fastThreshold,
+    double? fastThreshold,
   }) : super(
           fastThreshold: fastThreshold,
         );
@@ -561,7 +564,7 @@ class SlidableDrawerDelegate extends SlidableStackDelegate {
             state.actionsMoveAnimation;
         final double actionExtent =
             ctx.getMaxExtent(constraints) * state.widget.actionExtentRatio;
-        final SlideActionDelegate actionDelegate = state.actionDelegate;
+        final SlideActionDelegate actionDelegate = state.actionDelegate!;
 
         final animations = Iterable.generate(count).map((index) {
           return new Tween(
@@ -599,15 +602,15 @@ class SlidableController {
     this.onSlideIsOpenChanged,
   });
 
-  final ValueChanged<Animation<double>> onSlideAnimationChanged;
-  final ValueChanged<bool> onSlideIsOpenChanged;
-  bool _isSlideOpen;
+  final ValueChanged<Animation<double>?>? onSlideAnimationChanged;
+  final ValueChanged<bool>? onSlideIsOpenChanged;
+  bool? _isSlideOpen;
 
-  Animation<double> _slideAnimation;
+  Animation<double>? _slideAnimation;
 
-  SlidableState _activeState;
-  SlidableState get activeState => _activeState;
-  set activeState(SlidableState value) {
+  SlidableState? _activeState;
+  SlidableState? get activeState => _activeState;
+  set activeState(SlidableState? value) {
     _activeState?._flingAnimationControllers();
 
     _activeState = value;
@@ -618,19 +621,19 @@ class SlidableController {
         _slideAnimation?.addListener(_handleSlideIsOpenChanged);
         if (_slideAnimation == null) {
           _isSlideOpen = false;
-          onSlideIsOpenChanged(_isSlideOpen);
+          onSlideIsOpenChanged!(false);
         }
       }
-      onSlideAnimationChanged(value?.overallMoveAnimation);
+      onSlideAnimationChanged!(value?.overallMoveAnimation);
     }
   }
 
   void _handleSlideIsOpenChanged() {
     if (onSlideIsOpenChanged != null && _slideAnimation != null) {
-      final bool isOpen = _slideAnimation.value != 0.0;
+      final bool isOpen = _slideAnimation!.value != 0.0;
       if (isOpen != _isSlideOpen) {
         _isSlideOpen = isOpen;
-        onSlideIsOpenChanged(_isSlideOpen);
+        onSlideIsOpenChanged!(isOpen);
       }
     }
   }
@@ -659,21 +662,21 @@ class Slidable extends StatefulWidget {
   /// state of the dismissed item. Using keys causes the widgets to sync
   /// according to their keys and avoids this pitfall.
   Slidable({
-    Key key,
-    @required Widget child,
-    @required SlidableDelegate delegate,
-    List<Widget> actions,
-    List<Widget> secondaryActions,
+    Key? key,
+    required Widget child,
+    required SlidableDelegate delegate,
+    List<Widget>? actions,
+    List<Widget>? secondaryActions,
     double showAllActionsThreshold = 0.5,
     double actionExtentRatio = _kActionsExtentRatio,
     Duration movementDuration = _kMovementDuration,
     Axis direction = Axis.horizontal,
     bool closeOnScroll = true,
     bool enabled = true,
-    SlideToDismissDelegate slideToDismissDelegate,
-    SlidableController controller,
-    @required Function onTriggered,
-    Function onAnimationChanged,
+    SlideToDismissDelegate? slideToDismissDelegate,
+    SlidableController? controller,
+    required Function onTriggered,
+    Function? onAnimationChanged,
   }) : this.builder(
           key: key,
           child: child,
@@ -709,9 +712,9 @@ class Slidable extends StatefulWidget {
   /// state of the dismissed item. Using keys causes the widgets to sync
   /// according to their keys and avoids this pitfall.
   Slidable.builder({
-    Key key,
-    @required this.child,
-    @required this.delegate,
+    Key? key,
+    required this.child,
+    required this.delegate,
     this.actionDelegate,
     this.secondaryActionDelegate,
     this.showAllActionsThreshold = 0.5,
@@ -722,22 +725,13 @@ class Slidable extends StatefulWidget {
     this.enabled = true,
     this.slideToDismissDelegate,
     this.controller,
-    @required this.onTriggered,
+    required this.onTriggered,
     this.onAnimationChanged
-  })  : assert(delegate != null),
-        assert(direction != null),
-        assert(
-            showAllActionsThreshold != null &&
-                showAllActionsThreshold >= .0 &&
-                showAllActionsThreshold <= 1.0,
+  })  : assert(
+            showAllActionsThreshold >= .0 && showAllActionsThreshold <= 1.0,
             'showAllActionsThreshold must be between 0.0 and 1.0'),
-        assert(
-            actionExtentRatio != null &&
-                actionExtentRatio >= .0 &&
-                actionExtentRatio <= 1.0,
+        assert(actionExtentRatio >= .0 && actionExtentRatio <= 1.0,
             'actionExtentRatio must be between 0.0 and 1.0'),
-        assert(closeOnScroll != null),
-        assert(enabled != null),
         assert(slideToDismissDelegate == null || key != null,
             'a key must be provided if slideToDismissDelegate is set'),
         super(key: key);
@@ -746,21 +740,21 @@ class Slidable extends StatefulWidget {
   final Widget child;
 
   /// The controller that tracks the active [Slidable] and keep only one open.
-  final SlidableController controller;
+  final SlidableController? controller;
 
   /// A delegate that builds slide actions that appears when the child has been dragged
   /// down or to the right.
-  final SlideActionDelegate actionDelegate;
+  final SlideActionDelegate? actionDelegate;
 
   /// A delegate that builds slide actions that appears when the child has been dragged
   /// up or to the left.
-  final SlideActionDelegate secondaryActionDelegate;
+  final SlideActionDelegate? secondaryActionDelegate;
 
   /// A delegate that controls how the slide actions are animated;
   final SlidableDelegate delegate;
 
   /// A delegate that controls how to dismiss the item.
-  final SlideToDismissDelegate slideToDismissDelegate;
+  final SlideToDismissDelegate? slideToDismissDelegate;
 
   /// Relative ratio between one slide action and the extent of the child.
   final double actionExtentRatio;
@@ -792,10 +786,10 @@ class Slidable extends StatefulWidget {
 
   /// Triggled callback
   final Function onTriggered;
-  final Function onAnimationChanged;
+  final Function? onAnimationChanged;
 
   /// The state from the closest instance of this class that encloses the given context.
-  static SlidableState of(BuildContext context) {
+  static SlidableState? of(BuildContext context) {
     return context.findAncestorStateOfType<SlidableState>();
   }
 
@@ -819,7 +813,7 @@ abstract class SlidableStateView {
   double get totalActionsExtent;
 
   /// The current actions that have to be shown.
-  SlideActionDelegate get actionDelegate;
+  SlideActionDelegate? get actionDelegate;
 
   bool get directionIsXAxis;
 
@@ -834,23 +828,22 @@ class SlidableState extends State<Slidable>
   @override
   void initState() {
     super.initState();
-    _overallMoveController =
-        new AnimationController(duration: widget.movementDuration, vsync: this)
-          ..addStatusListener(_handleDismissStatusChanged);
-    _actionsMoveController =
-        new AnimationController(duration: widget.movementDuration, vsync: this)
-          ..addStatusListener(_handleShowAllActionsStatusChanged)
-          ..addListener(_handleShowAllActionsChanged);
+    _overallMoveController.addStatusListener(_handleDismissStatusChanged);
+    _actionsMoveController
+      ..addStatusListener(_handleShowAllActionsStatusChanged)
+      ..addListener(_handleShowAllActionsChanged);
   }
 
-  AnimationController _overallMoveController;
+  late final AnimationController _overallMoveController =
+      new AnimationController(duration: widget.movementDuration, vsync: this);
   Animation<double> get overallMoveAnimation => _overallMoveController.view;
 
-  AnimationController _actionsMoveController;
+  late final AnimationController _actionsMoveController =
+      new AnimationController(duration: widget.movementDuration, vsync: this);
   Animation<double> get actionsMoveAnimation => _actionsMoveController.view;
 
-  AnimationController _resizeController;
-  Animation<double> _resizeAnimation;
+  AnimationController? _resizeController;
+  Animation<double>? _resizeAnimation;
 
   double _dragExtent = 0.0;
   double get dragSign => _dragExtent.sign == 0 ? 1.0 : _dragExtent.sign;
@@ -858,9 +851,9 @@ class SlidableState extends State<Slidable>
   SlidableRenderingMode _renderingMode = SlidableRenderingMode.none;
   SlidableRenderingMode get renderingMode => _renderingMode;
 
-  ScrollPosition _scrollPosition;
+  ScrollPosition? _scrollPosition;
   bool _dragUnderway = false;
-  Size _sizePriorToCollapse;
+  Size? _sizePriorToCollapse;
   bool _dismissing = false;
 
   SlideActionType get actionType =>
@@ -871,7 +864,7 @@ class SlidableState extends State<Slidable>
   double get totalActionsExtent => widget.actionExtentRatio * (actionCount);
 
   double get dismissThreshold =>
-      widget.slideToDismissDelegate.dismissThresholds[actionType] ??
+      widget.slideToDismissDelegate?.dismissThresholds[actionType] ??
       _kDismissThreshold;
 
   bool get dismissible =>
@@ -880,12 +873,12 @@ class SlidableState extends State<Slidable>
   @override
   bool get wantKeepAlive =>
       !widget.closeOnScroll &&
-      (_overallMoveController?.isAnimating == true ||
-          _actionsMoveController?.isAnimating == true ||
+      (_overallMoveController.isAnimating ||
+          _actionsMoveController.isAnimating ||
           _resizeController?.isAnimating == true);
 
   /// The current actions that have to be shown.
-  SlideActionDelegate get actionDelegate =>
+  SlideActionDelegate? get actionDelegate =>
       actionType == SlideActionType.primary
           ? widget.actionDelegate
           : widget.secondaryActionDelegate;
@@ -893,7 +886,7 @@ class SlidableState extends State<Slidable>
   bool get directionIsXAxis => widget.direction == Axis.horizontal;
 
   double get _overallDragAxisExtent {
-    final Size size = context.size;
+    final Size size = context.size!;
     return directionIsXAxis ? size.width : size.height;
   }
 
@@ -920,16 +913,13 @@ class SlidableState extends State<Slidable>
 
   void _addScrollingNotifierListener() {
     if (widget.closeOnScroll) {
-      _scrollPosition = Scrollable.of(context)?.position;
-      if (_scrollPosition != null)
-        _scrollPosition.isScrollingNotifier.addListener(_isScrollingListener);
+      _scrollPosition = Scrollable.maybeOf(context)?.position;
+      _scrollPosition?.isScrollingNotifier.addListener(_isScrollingListener);
     }
   }
 
   void _removeScrollingNotifierListener() {
-    if (_scrollPosition != null) {
-      _scrollPosition.isScrollingNotifier.removeListener(_isScrollingListener);
-    }
+    _scrollPosition?.isScrollingNotifier.removeListener(_isScrollingListener);
   }
 
   @override
@@ -963,7 +953,7 @@ class SlidableState extends State<Slidable>
     }
   }
 
-  void dismiss({SlideActionType actionType}) {
+  void dismiss({SlideActionType? actionType}) {
     if (dismissible) {
       _dismissing = true;
       actionType ??= this.actionType;
@@ -978,10 +968,11 @@ class SlidableState extends State<Slidable>
   }
 
   void _isScrollingListener() {
-    if (!widget.closeOnScroll || _scrollPosition == null) return;
+    final ScrollPosition? scrollPosition = _scrollPosition;
+    if (!widget.closeOnScroll || scrollPosition == null) return;
 
     // When a scroll starts close this.
-    if (_scrollPosition.isScrollingNotifier.value) {
+    if (scrollPosition.isScrollingNotifier.value) {
       close();
     }
   }
@@ -1005,13 +996,13 @@ class SlidableState extends State<Slidable>
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
-    if (widget.controller != null && widget.controller.activeState != this) {
+    if (widget.controller != null && widget.controller!.activeState != this) {
       return;
     } else if (_callbackComplete) {
       return;
     }
 
-    final double delta = details.primaryDelta;
+    final double delta = details.primaryDelta!;
     _dragExtent += delta;
     setState(() {
       _overallMoveController.value = _dragExtent.abs() / _overallDragAxisExtent;
@@ -1023,7 +1014,7 @@ class SlidableState extends State<Slidable>
   }
 
   void _handleDragEnd(DragEndDetails details) {
-    if (widget.controller != null && widget.controller.activeState != this) {
+    if (widget.controller != null && widget.controller!.activeState != this) {
       return;
     }
 
@@ -1031,7 +1022,7 @@ class SlidableState extends State<Slidable>
     close();
   }
 
-  StreamSubscription<dynamic> _callbackStream;
+  StreamSubscription<dynamic>? _callbackStream;
   bool _callbackComplete = false;
   void _handleShowAllActionsStatusChanged(AnimationStatus status) {
     // Make sure to rebuild a last time, otherwise the slide action could
@@ -1058,9 +1049,7 @@ class SlidableState extends State<Slidable>
         });
         return true;
       });
-      if (_callbackStream != null) {
-        _callbackStream.cancel();
-      }
+      _callbackStream?.cancel();
       _callbackStream = delayed.asStream().listen((_) {
         widget.onTriggered(false);
       });
@@ -1070,9 +1059,7 @@ class SlidableState extends State<Slidable>
   }
 
   void _handleShowAllActionsChanged() {
-    if (widget.onAnimationChanged != null) {
-      widget.onAnimationChanged(actionsMoveAnimation);
-    }
+    widget.onAnimationChanged?.call(actionsMoveAnimation);
   }
 
   void _handleDismissStatusChanged(AnimationStatus status) async {
@@ -1080,12 +1067,15 @@ class SlidableState extends State<Slidable>
       if (status == AnimationStatus.completed &&
           _overallMoveController.value == _overallMoveController.upperBound &&
           !_dragUnderway) {
-        if (widget.slideToDismissDelegate.onWillDismiss == null ||
-            await widget.slideToDismissDelegate.onWillDismiss(actionType)) {
+        final SlideToDismissDelegate slideToDismissDelegate =
+            widget.slideToDismissDelegate!;
+        final SlideActionWillBeDismissed? onWillDismiss =
+            slideToDismissDelegate.onWillDismiss;
+        if (onWillDismiss == null || await onWillDismiss(actionType)) {
           _startResizeAnimation();
         } else {
           _dismissing = false;
-          if (widget.slideToDismissDelegate?.closeOnCanceled == true) {
+          if (slideToDismissDelegate.closeOnCanceled == true) {
             close();
           } else {
             open();
@@ -1098,47 +1088,39 @@ class SlidableState extends State<Slidable>
 
   void _handleDismiss() {
     widget.controller?.activeState = null;
-    final SlideToDismissDelegate slideToDismissDelegate =
-        widget.slideToDismissDelegate;
-    if (slideToDismissDelegate.onDismissed != null) {
-      assert(actionType != null);
-      slideToDismissDelegate.onDismissed(actionType);
-    }
+    widget.slideToDismissDelegate!.onDismissed?.call(actionType);
   }
 
   void _startResizeAnimation() {
-    assert(_overallMoveController != null);
     assert(_overallMoveController.isCompleted);
     assert(_resizeController == null);
     assert(_sizePriorToCollapse == null);
     final SlideToDismissDelegate slideToDismissDelegate =
-        widget.slideToDismissDelegate;
+        widget.slideToDismissDelegate!;
     if (slideToDismissDelegate.resizeDuration == null) {
       _handleDismiss();
     } else {
-      _resizeController = new AnimationController(
+      final AnimationController resizeController = new AnimationController(
           duration: slideToDismissDelegate.resizeDuration, vsync: this)
         ..addListener(_handleResizeProgressChanged)
         ..addStatusListener((AnimationStatus status) => updateKeepAlive());
-      _resizeController.forward();
+      _resizeController = resizeController;
+      resizeController.forward();
       setState(() {
         _renderingMode = SlidableRenderingMode.resize;
         _sizePriorToCollapse = context.size;
         _resizeAnimation = new Tween<double>(begin: 1.0, end: 0.0).animate(
             new CurvedAnimation(
-                parent: _resizeController, curve: _kResizeTimeCurve));
+                parent: resizeController, curve: _kResizeTimeCurve));
       });
     }
   }
 
   void _handleResizeProgressChanged() {
-    final SlideToDismissDelegate slideToDismissDelegate =
-        widget.slideToDismissDelegate;
-    if (_resizeController.isCompleted) {
+    if (_resizeController!.isCompleted) {
       _handleDismiss();
     } else {
-      if (slideToDismissDelegate.onResize != null)
-        slideToDismissDelegate.onResize();
+      widget.slideToDismissDelegate!.onResize?.call();
     }
   }
 
@@ -1148,9 +1130,9 @@ class SlidableState extends State<Slidable>
 
     if (!widget.enabled ||
         ((widget.actionDelegate == null ||
-                widget.actionDelegate.actionCount == 0) &&
+                widget.actionDelegate!.actionCount == 0) &&
             (widget.secondaryActionDelegate == null ||
-                widget.secondaryActionDelegate.actionCount == 0))) {
+                widget.secondaryActionDelegate!.actionCount == 0))) {
       return widget.child;
     }
 
@@ -1158,22 +1140,23 @@ class SlidableState extends State<Slidable>
 
     if (actionType == SlideActionType.primary &&
             widget.actionDelegate != null &&
-            widget.actionDelegate.actionCount > 0 ||
+            widget.actionDelegate!.actionCount > 0 ||
         actionType == SlideActionType.secondary &&
             widget.secondaryActionDelegate != null &&
-            widget.secondaryActionDelegate.actionCount > 0) {
+            widget.secondaryActionDelegate!.actionCount > 0) {
       if (dismissible) {
-        content = widget.slideToDismissDelegate.buildActions(
+        content = widget.slideToDismissDelegate!.buildActions(
           context,
           new SlidableDelegateContext(this),
           widget.delegate,
         );
 
-        if (_resizeAnimation != null) {
+        final Animation<double>? resizeAnimation = _resizeAnimation;
+        if (resizeAnimation != null) {
           // we've been dragged aside, and are now resizing.
           assert(() {
-            if (_resizeAnimation.status != AnimationStatus.forward) {
-              assert(_resizeAnimation.status == AnimationStatus.completed);
+            if (resizeAnimation.status != AnimationStatus.forward) {
+              assert(resizeAnimation.status == AnimationStatus.completed);
               throw new FlutterError(
                   'A dismissed Slidable widget is still part of the tree.\n'
                   'Make sure to implement the onDismissed handler and to immediately remove the Slidable\n'
@@ -1183,11 +1166,11 @@ class SlidableState extends State<Slidable>
           }());
 
           return new SizeTransition(
-              sizeFactor: _resizeAnimation,
+              sizeFactor: resizeAnimation,
               axis: directionIsXAxis ? Axis.vertical : Axis.horizontal,
               child: new SizedBox(
-                width: _sizePriorToCollapse.width,
-                height: _sizePriorToCollapse.height,
+                width: _sizePriorToCollapse?.width,
+                height: _sizePriorToCollapse?.height,
                 child: content,
               ));
         }
@@ -1221,14 +1204,13 @@ abstract class ClosableSlideAction extends StatelessWidget {
   ///
   /// The [closeOnTap] argument must not be null.
   const ClosableSlideAction({
-    Key key,
+    Key? key,
     this.onTap,
     this.closeOnTap = _kCloseOnTap,
-  })  : assert(closeOnTap != null),
-        super(key: key);
+  }) : super(key: key);
 
   /// A tap has occurred.
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   /// Whether close this after tap occurred.
   ///
@@ -1238,11 +1220,9 @@ abstract class ClosableSlideAction extends StatelessWidget {
   /// Calls [onTap] if not null and closes the closest [Slidable]
   /// that encloses the given context.
   void _handleCloseAfterTap(BuildContext context) {
-    if (onTap != null) {
-      onTap();
-    }
+    onTap?.call();
 
-    Slidable.of(context).close();
+    Slidable.of(context)?.close();
   }
 
   Widget build(BuildContext context) {
@@ -1268,14 +1248,13 @@ class SlideAction extends ClosableSlideAction {
   ///
   /// The [closeOnTap] argument must not be null.
   SlideAction({
-    Key key,
-    @required this.child,
-    VoidCallback onTap,
-    Color color,
-    Decoration decoration,
+    Key? key,
+    required this.child,
+    VoidCallback? onTap,
+    Color? color,
+    Decoration? decoration,
     bool closeOnTap = _kCloseOnTap,
-  })  : assert(child != null),
-        assert(decoration == null || decoration.debugAssertIsValid()),
+  })  : assert(decoration == null || decoration.debugAssertIsValid()),
         assert(
             color == null || decoration == null,
             'Cannot provide both a color and a decoration\n'
@@ -1288,7 +1267,7 @@ class SlideAction extends ClosableSlideAction {
           closeOnTap: closeOnTap,
         );
 
-  final Decoration decoration;
+  final Decoration? decoration;
 
   final Widget child;
 
@@ -1310,12 +1289,12 @@ class IconSlideAction extends ClosableSlideAction {
   ///
   /// The [closeOnTap] argument must not be null.
   const IconSlideAction({
-    Key key,
-    @required this.icon,
+    Key? key,
+    required this.icon,
     this.caption,
-    Color color,
+    Color? color,
     this.foregroundColor,
-    VoidCallback onTap,
+    VoidCallback? onTap,
     bool closeOnTap = _kCloseOnTap,
   })  : color = color ?? Colors.white,
         super(
@@ -1326,14 +1305,14 @@ class IconSlideAction extends ClosableSlideAction {
 
   final IconData icon;
 
-  final String caption;
+  final String? caption;
 
   /// The background color.
   ///
   /// Defaults to true.
   final Color color;
 
-  final Color foregroundColor;
+  final Color? foregroundColor;
 
   @override
   Widget buildAction(BuildContext context) {
@@ -1346,8 +1325,8 @@ class IconSlideAction extends ClosableSlideAction {
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context)
           .primaryTextTheme
-          .caption
-          .copyWith(color: foregroundColor ?? estimatedColor),
+          .bodySmall
+          ?.copyWith(color: foregroundColor ?? estimatedColor),
     );
     return Container(
       color: color,

@@ -6,5 +6,5 @@ class AccountChangedEvent implements Event {
   final bool delayPop;
   final bool noPop;
 
-  AccountChangedEvent({this.account, this.delayPop = false, this.noPop = false});
+  AccountChangedEvent({required this.account, this.delayPop = false, this.noPop = false});
 }

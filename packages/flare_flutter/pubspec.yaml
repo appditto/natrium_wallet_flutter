@@ -1,0 +1,14 @@
+name: flare_flutter
+description: Vector design and runtime animation for Flutter, vendored from 2d-inc/Flare-Flutter 3.0.2
+version: 3.0.2
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  collection: ^1.19.0
+  flutter:
+    sdk: flutter
+  meta: ^1.16.0

@@ -9,22 +9,12 @@ import android.util.Base64;
 import android.app.Activity;
 import android.app.Application;
 import androidx.annotation.CallSuper;
-import android.content.Context;
-import androidx.multidex.MultiDex;
-
-import io.flutter.view.FlutterMain;
 
 /**
  * Flutter implementation of {@link android.app.Application}, managing
  * application-level global initializations.
  */
 public class MultidexApplication extends Application {
-    @Override
-    protected void attachBaseContext(Context base) {
-       super.attachBaseContext(base);
-       MultiDex.install(this);
-    }
-
     @Override
     @CallSuper
     public void onCreate() {
@@ -36,7 +26,6 @@ public class MultidexApplication extends Application {
         } catch (Exception e) {
     
         }
-        FlutterMain.startInitialization(this);
     }
 
     private Activity mCurrentActivity = null;

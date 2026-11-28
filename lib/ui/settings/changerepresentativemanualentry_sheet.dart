@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:keyboard_avoider/keyboard_avoider.dart';
 
 import 'package:flutter_nano_ffi/flutter_nano_ffi.dart';
-import 'package:barcode_scan/barcode_scan.dart';
 import 'package:event_taxi/event_taxi.dart';
 import 'package:logger/logger.dart';
 
@@ -31,6 +30,7 @@ import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
 import 'package:natrium_wallet_flutter/util/biometrics.dart';
 import 'package:natrium_wallet_flutter/util/hapticutil.dart';
 import 'package:natrium_wallet_flutter/util/caseconverter.dart';
+import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 import 'package:natrium_wallet_flutter/model/address.dart';
 import 'package:natrium_wallet_flutter/model/authentication_method.dart';
 import 'package:natrium_wallet_flutter/model/vault.dart';
@@ -43,7 +43,7 @@ class ChangeRepManualSheet extends StatefulWidget {
 }
 
 class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
-  FocusNode _repFocusNode;
+  late FocusNode _repFocusNode;
 
   bool _repAddressValid = false;
   bool _showChangeRepHint = true;
@@ -51,7 +51,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
   bool _addressValidAndUnfocused = false;
   bool _animationOpen = false;
 
-  StreamSubscription<AuthenticatedEvent> _authSub;
+  late StreamSubscription<AuthenticatedEvent> _authSub;
 
   @override
   void initState() {
@@ -95,9 +95,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
   }
 
   void _destroyBus() {
-    if (_authSub != null) {
-      _authSub.cancel();
-    }
+    _authSub.cancel();
   }
 
   @override
@@ -185,11 +183,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
                             prefixButton: TextFieldButton(
                               icon: AppIcons.scan,
                               onPressed: () {
-                                UIUtil.cancelLockEvent();
-                                BarcodeScanner.scan(StateContainer.of(context)
-                                        .curTheme
-                                        .qrScanTheme)
-                                    .then((result) {
+                                UserDataUtil.scanQRCode().then((result) {
                                   if (result == null) {
                                     return;
                                   }
@@ -200,7 +194,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
                                       _showPasteButton = false;
                                       _repAddressValid = true;
                                     });
-                                    widget.repController.text = address.address;
+                                    widget.repController.text = address.address!;
                                     _repFocusNode.unfocus();
                                   } else {
                                     UIUtil.showSnackbar(
@@ -220,7 +214,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
                                   return;
                                 }
                                 Clipboard.getData("text/plain")
-                                    .then((ClipboardData data) {
+                                    .then((ClipboardData? data) {
                                   if (data == null || data.text == null) {
                                     return;
                                   }
@@ -231,7 +225,7 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
                                       _showPasteButton = false;
                                       _repAddressValid = true;
                                     });
-                                    widget.repController.text = address.address;
+                                    widget.repController.text = address.address!;
                                     _repFocusNode.unfocus();
                                   }
                                 });
@@ -356,26 +350,31 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
         StateContainer.of(context).curTheme.animationOverlayMedium,
         onPoppedCallback: () => _animationOpen = false));
     // If account isnt open, just store the account in sharedprefs
-    if (StateContainer.of(context).wallet.openBlock == null) {
+    if (StateContainer.of(context).wallet!.openBlock == null) {
       await sl
           .get<SharedPrefsUtil>()
           .setRepresentative(widget.repController.text);
-      StateContainer.of(context).wallet.representative =
+      StateContainer.of(context).wallet!.representative =
           widget.repController.text;
       UIUtil.showSnackbar(AppLocalization.of(context).changeRepSucces, context);
       Navigator.of(context).popUntil(RouteUtils.withNameLike('/home'));
     } else {
       try {
+        String? address = StateContainer.of(context).wallet!.address;
+        String? frontier = StateContainer.of(context).wallet!.frontier;
+        if (address == null || frontier == null) {
+          throw StateError("Missing address or frontier");
+        }
         ProcessResponse resp = await sl.get<AccountService>().requestChange(
-            StateContainer.of(context).wallet.address,
+            address,
             widget.repController.text,
-            StateContainer.of(context).wallet.frontier,
-            StateContainer.of(context).wallet.accountBalance.toString(),
+            frontier,
+            StateContainer.of(context).wallet!.accountBalance.toString(),
             NanoUtil.seedToPrivate(await StateContainer.of(context).getSeed(),
                 StateContainer.of(context).selectedAccount.index));
-        StateContainer.of(context).wallet.representative =
+        StateContainer.of(context).wallet!.representative =
             widget.repController.text;
-        StateContainer.of(context).wallet.frontier = resp.hash;
+        StateContainer.of(context).wallet!.frontier = resp.hash;
         UIUtil.showSnackbar(
             AppLocalization.of(context).changeRepSucces, context);
         Navigator.of(context).popUntil(RouteUtils.withNameLike('/home'));
@@ -391,8 +390,9 @@ class _ChangeRepManualSheetState extends State<ChangeRepManualSheet> {
 
   Future<void> authenticateWithPin(BuildContext context) async {
     // PIN Authentication
-    String expectedPin = await sl.get<Vault>().getPin();
-    bool auth = await Navigator.of(context)
+    String? expectedPin = await sl.get<Vault>().getPin();
+    if (expectedPin == null) return;
+    bool? auth = await Navigator.of(context)
         .push(MaterialPageRoute(builder: (BuildContext context) {
       return new PinScreen(
         PinOverlayType.ENTER_PIN,

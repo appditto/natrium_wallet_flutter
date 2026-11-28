@@ -19,14 +19,14 @@ class SetPasswordSheet extends StatefulWidget {
 }
 
 class _SetPasswordSheetState extends State<SetPasswordSheet> {
-  FocusNode createPasswordFocusNode;
-  TextEditingController createPasswordController;
-  FocusNode confirmPasswordFocusNode;
-  TextEditingController confirmPasswordController;
+  late FocusNode createPasswordFocusNode;
+  late TextEditingController createPasswordController;
+  late FocusNode confirmPasswordFocusNode;
+  late TextEditingController confirmPasswordController;
 
-  String passwordError;
+  String? passwordError;
 
-  bool passwordsMatch;
+  late bool passwordsMatch;
 
   @override
   void initState() {
@@ -193,7 +193,7 @@ class _SetPasswordSheetState extends State<SetPasswordSheet> {
                           Container(
                             alignment: AlignmentDirectional(0, 0),
                             margin: EdgeInsets.only(top: 3),
-                            child: Text(this.passwordError == null ? "" : passwordError,
+                            child: Text(this.passwordError ?? "",
                                 style: TextStyle(
                                   fontSize: 14.0,
                                   color:
@@ -248,7 +248,7 @@ class _SetPasswordSheetState extends State<SetPasswordSheet> {
   }
 
   Future<void> submitAndEncrypt() async {
-    String seed = await sl.get<Vault>().getSeed();
+    String? seed = await sl.get<Vault>().getSeed();
     if (createPasswordController.text.isEmpty ||
         confirmPasswordController.text.isEmpty) {
       if (mounted) {

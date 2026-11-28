@@ -12,10 +12,7 @@ class BlockInfoRequest extends BaseRequest {
   @JsonKey(name:'hash')
   String hash;
 
-  BlockInfoRequest({String hash}) {
-    this.action = Actions.BLOCK_INFO;
-    this.hash = hash;
-  }
+  BlockInfoRequest({required this.hash}) : action = Actions.BLOCK_INFO;
 
   factory BlockInfoRequest.fromJson(Map<String, dynamic> json) => _$BlockInfoRequestFromJson(json);
   Map<String, dynamic> toJson() => _$BlockInfoRequestToJson(this);

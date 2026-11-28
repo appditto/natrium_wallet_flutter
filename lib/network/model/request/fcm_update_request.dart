@@ -1,5 +1,4 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:meta/meta.dart';
 import 'package:natrium_wallet_flutter/network/model/request/actions.dart';
 import 'package:natrium_wallet_flutter/network/model/base_request.dart';
 
@@ -11,20 +10,17 @@ class FcmUpdateRequest extends BaseRequest {
   String action;
 
   @JsonKey(name:'account', includeIfNull: false)
-  String account;
+  String? account;
 
   @JsonKey(name:'fcm_token_v2', includeIfNull: false)
-  String fcmToken;
+  String? fcmToken;
 
   @JsonKey(name:'enabled')
   bool enabled;
 
-  FcmUpdateRequest({@required String account, @required String fcmToken, @required bool enabled}) : super() {
-    this.action = Actions.FCM_UPDATE;
-    this.account = account;
-    this.fcmToken = fcmToken;
-    this.enabled = enabled;
-  }
+  FcmUpdateRequest({required this.account, required this.fcmToken, required this.enabled})
+      : action = Actions.FCM_UPDATE,
+        super();
 
   factory FcmUpdateRequest.fromJson(Map<String, dynamic> json) => _$FcmUpdateRequestFromJson(json);
   Map<String, dynamic> toJson() => _$FcmUpdateRequestToJson(this);

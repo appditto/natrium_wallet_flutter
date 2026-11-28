@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 
-import 'package:vibrate/vibrate.dart';
-import 'package:device_info/device_info.dart';
+import 'package:haptic_feedback/haptic_feedback.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 
 /// Utilities for haptic feedback
 class HapticUtil {
@@ -34,8 +34,8 @@ class HapticUtil {
   Future<void> error() async {
     if (Platform.isIOS) {
       // If this is simulator or this device doesnt have tapic then we can't use this
-      if (await hasTapicEngine() && await Vibrate.canVibrate) {
-        Vibrate.feedback(FeedbackType.error);
+      if (await hasTapicEngine() && await Haptics.canVibrate()) {
+        Haptics.vibrate(HapticsType.error);
       } else {
         HapticFeedback.vibrate();
       }
@@ -48,8 +48,8 @@ class HapticUtil {
   Future<void> success() async {
     if (Platform.isIOS) {
       // If this is simulator or this device doesnt have tapic then we can't use this
-      if (await hasTapicEngine() && await Vibrate.canVibrate) {
-        Vibrate.feedback(FeedbackType.medium);
+      if (await hasTapicEngine() && await Haptics.canVibrate()) {
+        Haptics.vibrate(HapticsType.medium);
       } else {
         HapticFeedback.mediumImpact();
       }

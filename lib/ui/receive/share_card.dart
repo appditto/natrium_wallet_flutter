@@ -70,9 +70,9 @@ class _AppShareCardState extends State<AppShareCard> {
                         height: 64.6,
                         width: 64.6,
                         padding: EdgeInsets.all(2),
-                        child: QrImage(
+                        child: QrImageView(
                           padding: EdgeInsets.all(0.0),
-                          data: StateContainer.of(context).wallet.address,
+                          data: StateContainer.of(context).wallet!.address!,
                           version: 6,
                           gapless: false,
                           errorCorrectionLevel: QrErrorCorrectLevel.Q,
@@ -287,8 +287,8 @@ class _AppShareCardState extends State<AppShareCard> {
                                 // Primary part of the first row
                                 TextSpan(
                                   text: StateContainer.of(context)
-                                      .wallet
-                                      .address
+                                      .wallet!
+                                      .address!
                                       .substring(0, 12),
                                   style: TextStyle(
                                     color: StateContainer.of(context)
@@ -302,8 +302,8 @@ class _AppShareCardState extends State<AppShareCard> {
                                 ),
                                 TextSpan(
                                   text: StateContainer.of(context)
-                                      .wallet
-                                      .address
+                                      .wallet!
+                                      .address!
                                       .substring(12, 16),
                                   style: TextStyle(
                                     color: StateContainer.of(context)
@@ -333,8 +333,8 @@ class _AppShareCardState extends State<AppShareCard> {
                           width: 97,
                           child: AutoSizeText(
                             StateContainer.of(context)
-                                .wallet
-                                .address
+                                .wallet!
+                                .address!
                                 .substring(16, 32),
                             minFontSize: 1.0,
                             stepGranularity: 0.1,
@@ -354,8 +354,8 @@ class _AppShareCardState extends State<AppShareCard> {
                           width: 97,
                           child: AutoSizeText(
                             StateContainer.of(context)
-                                .wallet
-                                .address
+                                .wallet!
+                                .address!
                                 .substring(32, 48),
                             minFontSize: 1.0,
                             stepGranularity: 0.1,
@@ -379,8 +379,8 @@ class _AppShareCardState extends State<AppShareCard> {
                                 // Text colored part of the last row
                                 TextSpan(
                                   text: StateContainer.of(context)
-                                      .wallet
-                                      .address
+                                      .wallet!
+                                      .address!
                                       .substring(48, 59),
                                   style: TextStyle(
                                     color: StateContainer.of(context)
@@ -395,8 +395,8 @@ class _AppShareCardState extends State<AppShareCard> {
                                 // Primary colored part of the last row
                                 TextSpan(
                                   text: StateContainer.of(context)
-                                      .wallet
-                                      .address
+                                      .wallet!
+                                      .address!
                                       .substring(59),
                                   style: TextStyle(
                                     color: StateContainer.of(context)

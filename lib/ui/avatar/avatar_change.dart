@@ -25,21 +25,20 @@ const String NATRICON_BASE_RAW = "1234567891234567891234567891";
 class AvatarChangePage extends StatefulWidget {
   final String curAddress;
 
-  AvatarChangePage({this.curAddress});
+  AvatarChangePage({required this.curAddress});
   @override
   _AvatarChangePageState createState() => _AvatarChangePageState();
 }
 
 class _AvatarChangePageState extends State<AvatarChangePage> {
   var _scaffoldKey = new GlobalKey<ScaffoldState>();
-  int nonce;
-  int currentNonce;
-  bool loading;
+  int? nonce;
+  int? currentNonce;
+  bool loading = true;
 
   @override
   void initState() {
     super.initState();
-    this.loading = true;
     String url =
         'https://natricon.com/api/v1/nano/nonce?address=${widget.curAddress}';
     http.get(Uri.parse(url), headers: {}).then((response) {
@@ -67,9 +66,13 @@ class _AvatarChangePageState extends State<AvatarChangePage> {
   }
 
   void showSendConfirmSheet() {
+    final int? selectedNonce = nonce;
+    if (selectedNonce == null) {
+      return;
+    }
     BigInt baseAmount = BigInt.parse(NATRICON_BASE_RAW);
-    BigInt sendAmount = baseAmount + BigInt.from(nonce);
-    if (StateContainer.of(context).wallet.accountBalance < sendAmount) {
+    BigInt sendAmount = baseAmount + BigInt.from(selectedNonce);
+    if (StateContainer.of(context).wallet!.accountBalance < sendAmount) {
       UIUtil.showSnackbar(
           AppLocalization.of(context).insufficientBalance, context);
       return;
@@ -79,7 +82,7 @@ class _AvatarChangePageState extends State<AvatarChangePage> {
         widget: SendConfirmSheet(
             amountRaw: sendAmount.toString(),
             destination: NATRICON_ADDRESS,
-            natriconNonce: nonce));
+            natriconNonce: selectedNonce));
   }
 
   @override
@@ -248,20 +251,23 @@ class _AvatarChangePageState extends State<AvatarChangePage> {
                                     StateContainer.of(context).curTheme.text15,
                                 onPressed: nonce != null
                                     ? () {
-                                        if (nonce == null || this.loading) {
+                                        final int? selectedNonce = nonce;
+                                        if (selectedNonce == null ||
+                                            this.loading) {
                                           return;
-                                        } else if (nonce == -1 ||
-                                            (nonce == 0 &&
+                                        } else if (selectedNonce == -1 ||
+                                            (selectedNonce == 0 &&
                                                 currentNonce == -1)) {
                                           setState(() {
                                             nonce = null;
                                           });
                                         } else {
                                           setState(() {
-                                            if (nonce - 1 == currentNonce) {
-                                              nonce -= 2;
+                                            if (selectedNonce - 1 ==
+                                                currentNonce) {
+                                              nonce = selectedNonce - 2;
                                             } else {
-                                              nonce--;
+                                              nonce = selectedNonce - 1;
                                             }
                                           });
                                         }
@@ -300,18 +306,19 @@ class _AvatarChangePageState extends State<AvatarChangePage> {
                                 splashColor:
                                     StateContainer.of(context).curTheme.text15,
                                 onPressed: () {
+                                  final int? selectedNonce = nonce;
                                   if (this.loading) {
                                     return;
-                                  } else if (nonce == null) {
+                                  } else if (selectedNonce == null) {
                                     setState(() {
                                       nonce = currentNonce == -1 ? 0 : -1;
                                     });
                                   } else {
                                     setState(() {
-                                      if (nonce + 1 == currentNonce) {
-                                        nonce += 2;
+                                      if (selectedNonce + 1 == currentNonce) {
+                                        nonce = selectedNonce + 2;
                                       } else {
-                                        nonce++;
+                                        nonce = selectedNonce + 1;
                                       }
                                     });
                                   }

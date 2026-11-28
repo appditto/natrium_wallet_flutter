@@ -63,7 +63,7 @@ class LocalCurrencyFormatter extends TextInputFormatter {
   NumberFormat currencyFormat;
   bool active;
 
-  LocalCurrencyFormatter({this.currencyFormat, this.active});
+  LocalCurrencyFormatter({required this.currencyFormat, required this.active});
 
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     if (newValue.text.trim() == currencyFormat.currencySymbol.trim() || newValue.text.isEmpty) {
@@ -153,7 +153,7 @@ class UpperCaseTextFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     return TextEditingValue(
-      text: newValue.text?.toUpperCase(),
+      text: newValue.text.toUpperCase(),
       selection: newValue.selection,
     );
   }
@@ -164,7 +164,7 @@ class LowerCaseTextFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     return TextEditingValue(
-      text: newValue.text?.toLowerCase(),
+      text: newValue.text.toLowerCase(),
       selection: newValue.selection,
     );
   }

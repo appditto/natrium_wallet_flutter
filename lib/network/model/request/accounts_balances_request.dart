@@ -12,10 +12,9 @@ class AccountsBalancesRequest extends BaseRequest {
   @JsonKey(name:'accounts')
   List<String> accounts;
 
-  AccountsBalancesRequest({List<String> accounts}) {
-    this.action = Actions.ACCOUNTS_BALANCES;
-    this.accounts = accounts ?? [];
-  }
+  AccountsBalancesRequest({List<String>? accounts})
+      : action = Actions.ACCOUNTS_BALANCES,
+        accounts = accounts ?? [];
 
   factory AccountsBalancesRequest.fromJson(Map<String, dynamic> json) => _$AccountsBalancesRequestFromJson(json);
   Map<String, dynamic> toJson() => _$AccountsBalancesRequestToJson(this);

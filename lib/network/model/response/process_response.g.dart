@@ -6,13 +6,8 @@ part of 'process_response.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-ProcessResponse _$ProcessResponseFromJson(Map<String, dynamic> json) {
-  return ProcessResponse(
-    hash: json['hash'] as String,
-  );
-}
+ProcessResponse _$ProcessResponseFromJson(Map<String, dynamic> json) =>
+    ProcessResponse(hash: json['hash'] as String?);
 
 Map<String, dynamic> _$ProcessResponseToJson(ProcessResponse instance) =>
-    <String, dynamic>{
-      'hash': instance.hash,
-    };
+    <String, dynamic>{'hash': instance.hash};

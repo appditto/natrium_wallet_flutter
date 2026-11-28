@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:barcode_scan/barcode_scan.dart';
 import 'package:event_taxi/event_taxi.dart';
 import 'package:flutter_nano_ffi/flutter_nano_ffi.dart';
 import 'package:natrium_wallet_flutter/localization.dart';
@@ -22,6 +21,7 @@ import 'package:natrium_wallet_flutter/ui/util/ui_util.dart';
 import 'package:natrium_wallet_flutter/styles.dart';
 import 'package:natrium_wallet_flutter/util/caseconverter.dart';
 import 'package:natrium_wallet_flutter/util/nanoutil.dart';
+import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 import 'package:logger/logger.dart';
 
 class AppTransferOverviewSheet {
@@ -38,9 +38,7 @@ class AppTransferOverviewSheet {
     return true;
   }
 
-  AppTransferOverviewSheet() {
-    _nanoUtil = NanoUtil();
-  }
+  AppTransferOverviewSheet() : _nanoUtil = NanoUtil();
 
   mainBottomSheet(BuildContext context) {
     void manualEntryCallback(String seed) {
@@ -180,11 +178,10 @@ class AppTransferOverviewSheet {
                             AppLocalization.of(context).scanQrCode,
                             Dimens.BUTTON_TOP_DIMENS,
                             onPressed: () {
-                              UIUtil.cancelLockEvent();
-                              BarcodeScanner.scan(StateContainer.of(context)
-                                      .curTheme
-                                      .qrScanTheme)
-                                  .then((value) {
+                              UserDataUtil.scanQRCode().then((value) {
+                                if (value == null) {
+                                  return;
+                                }
                                 if (!NanoSeeds.isValidSeed(value)) {
                                   UIUtil.showSnackbar(
                                       AppLocalization.of(context).qrInvalidSeed,
@@ -245,16 +242,25 @@ class AppTransferOverviewSheet {
       if (_animationOpen) {
         Navigator.of(context).pop();
       }
-      List<String> accountsToRemove = List();
+      List<String> accountsToRemove = [];
       resp.balances.forEach((String account, AccountBalanceItem balItem) {
-        BigInt balance = BigInt.parse(balItem.balance);
-        BigInt pending = BigInt.parse(balItem.pending);
+        String? balanceRaw = balItem.balance;
+        String? pendingRaw = balItem.pending;
+        if (balanceRaw == null || pendingRaw == null) {
+          throw StateError("balance response is missing balance or pending");
+        }
+        BigInt balance = BigInt.parse(balanceRaw);
+        BigInt pending = BigInt.parse(pendingRaw);
         if (balance + pending == BigInt.zero) {
           accountsToRemove.add(account);
         } else {
           // Update balance of this item
-          privKeyBalanceMap[account].balance = balItem.balance;
-          privKeyBalanceMap[account].pending = balItem.pending;
+          AccountBalanceItem? sweepItem = privKeyBalanceMap[account];
+          if (sweepItem == null) {
+            throw StateError("balance response has an unrequested account");
+          }
+          sweepItem.balance = balanceRaw;
+          sweepItem.pending = pendingRaw;
         }
       });
       accountsToRemove.forEach((String account) {
@@ -281,7 +287,7 @@ class AppTransferOverviewSheet {
   /// Get NUM_SWEEP accounts from seed to request balances for
   Future<List<String>> getAccountsFromSeed(
       BuildContext context, String seed) async {
-    List<String> accountsToRequest = List();
+    List<String> accountsToRequest = [];
     String privKey;
     String address;
     // Get NUM_SWEEP private keys + accounts from seed
@@ -289,7 +295,7 @@ class AppTransferOverviewSheet {
       privKey = NanoUtil.seedToPrivate(seed, i);
       address = NanoUtil.seedToAddress(seed, i);
       // Don't add this if it is the currently logged in account
-      if (address != StateContainer.of(context).wallet.address) {
+      if (address != StateContainer.of(context).wallet!.address) {
         privKeyBalanceMap.putIfAbsent(
             address, () => AccountBalanceItem(privKey: privKey));
         accountsToRequest.add(address);
@@ -298,7 +304,7 @@ class AppTransferOverviewSheet {
     // Also treat this seed as a private key
     address = NanoAccounts.createAccount(
         NanoAccountType.NANO, NanoKeys.createPublicKey(seed));
-    if (address != StateContainer.of(context).wallet.address) {
+    if (address != StateContainer.of(context).wallet!.address) {
       privKeyBalanceMap.putIfAbsent(
           address, () => AccountBalanceItem(privKey: seed));
       accountsToRequest.add(address);

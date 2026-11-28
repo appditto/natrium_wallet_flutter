@@ -13,11 +13,14 @@ import 'package:natrium_wallet_flutter/util/sharedprefsutil.dart';
 
 enum PinOverlayType { NEW_PIN, ENTER_PIN }
 
-class ShakeCurve extends Curve {
+class ShakeOffset extends Animatable<double> {
+  final double amplitude;
+
+  const ShakeOffset(this.amplitude);
+
   @override
   double transform(double t) {
-    //t from 0.0 to 1.0
-    return sin(t * 3 * pi);
+    return sin(t * 3 * pi) * amplitude;
   }
 }
 
@@ -26,7 +29,7 @@ class PinScreen extends StatefulWidget {
   final PinOverlayType type;
   final String expectedPin;
   final String description;
-  final Color pinScreenBackgroundColor;
+  final Color? pinScreenBackgroundColor;
 
   PinScreen(this.type,
       {this.description = "", this.expectedPin = "", this.pinScreenBackgroundColor});
@@ -47,17 +50,17 @@ class _PinScreenState extends State<PinScreen>
   String pinCreateTitle = "";
 
   // Stateful data
-  List<IconData> _dotStates;
-  String _pin;
-  String _pinConfirmed;
-  bool
+  late List<IconData> _dotStates;
+  late String _pin;
+  late String _pinConfirmed;
+  late bool
       _awaitingConfirmation; // true if pin has been entered once, false if not entered once
-  String _header;
+  late String _header;
   int _failedAttempts = 0;
 
   // Invalid animation
-  AnimationController _controller;
-  Animation<double> _animation;
+  late AnimationController _controller;
+  late Animation<double> _animation;
 
   @override
   void initState() {
@@ -82,9 +85,7 @@ class _PinScreenState extends State<PinScreen>
     // Set animation
     _controller = AnimationController(
         duration: const Duration(milliseconds: 350), vsync: this);
-    final Animation curve =
-        CurvedAnimation(parent: _controller, curve: ShakeCurve());
-    _animation = Tween(begin: 0.0, end: 25.0).animate(curve)
+    _animation = _controller.drive(const ShakeOffset(25.0))
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
           if (widget.type == PinOverlayType.ENTER_PIN) {
@@ -160,7 +161,7 @@ class _PinScreenState extends State<PinScreen>
 
   void _backSpace() {
     if (_dotStates[0] != AppIcons.dotemtpy) {
-      int lastFilledIndex;
+      late int lastFilledIndex;
       for (int i = 0; i < _dotStates.length; i++) {
         if (_dotStates[i] == AppIcons.dotfilled) {
           if (i == _dotStates.length ||
@@ -247,7 +248,7 @@ class _PinScreenState extends State<PinScreen>
   }
 
   List<Widget> _buildPinDots() {
-    List<Widget> ret = List();
+    List<Widget> ret = [];
     for (int i = 0; i < _pinLength; i++) {
       ret.add(Icon(
                 _dotStates[i],

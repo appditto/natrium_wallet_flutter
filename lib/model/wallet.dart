@@ -12,12 +12,12 @@ class AppWallet {
   bool _loading; // Whether or not app is initially loading
   bool
       _historyLoading; // Whether or not we have received initial account history response
-  String _address;
+  String? _address;
   BigInt _accountBalance;
-  String _frontier;
-  String _openBlock;
-  String _representativeBlock;
-  String _representative;
+  String? _frontier;
+  String? _openBlock;
+  String? _representativeBlock;
+  String? _representative;
   String _localCurrencyPrice;
   String _btcPrice;
   int _blockCount;
@@ -25,36 +25,35 @@ class AppWallet {
   List<AccountHistoryResponseItem> _history;
 
   AppWallet(
-      {String address,
-      BigInt accountBalance,
-      String frontier,
-      String openBlock,
-      String representativeBlock,
-      String representative,
-      String localCurrencyPrice,
-      String btcPrice,
-      int blockCount,
-      List<AccountHistoryResponseItem> history,
-      bool loading,
-      bool historyLoading,
-      this.confirmationHeight = -1}) {
-    this._address = address;
-    this._accountBalance = accountBalance ?? BigInt.zero;
-    this._frontier = frontier;
-    this._openBlock = openBlock;
-    this._representativeBlock = representativeBlock;
-    this._representative = representative;
-    this._localCurrencyPrice = localCurrencyPrice ?? "0";
-    this._btcPrice = btcPrice ?? "0";
-    this._blockCount = blockCount ?? 0;
-    this._history = history ?? new List<AccountHistoryResponseItem>();
-    this._loading = loading ?? true;
-    this._historyLoading = historyLoading ?? true;
-  }
+      {String? address,
+      BigInt? accountBalance,
+      String? frontier,
+      String? openBlock,
+      String? representativeBlock,
+      String? representative,
+      String? localCurrencyPrice,
+      String? btcPrice,
+      int? blockCount,
+      List<AccountHistoryResponseItem>? history,
+      bool? loading,
+      bool? historyLoading,
+      this.confirmationHeight = -1})
+      : this._address = address,
+        this._accountBalance = accountBalance ?? BigInt.zero,
+        this._frontier = frontier,
+        this._openBlock = openBlock,
+        this._representativeBlock = representativeBlock,
+        this._representative = representative,
+        this._localCurrencyPrice = localCurrencyPrice ?? "0",
+        this._btcPrice = btcPrice ?? "0",
+        this._blockCount = blockCount ?? 0,
+        this._history = history ?? <AccountHistoryResponseItem>[],
+        this._loading = loading ?? true,
+        this._historyLoading = historyLoading ?? true;
 
-  String get address => _address;
+  String? get address => _address;
 
-  set address(String address) {
+  set address(String? address) {
     this._address = address;
   }
 
@@ -119,25 +118,25 @@ class AppWallet {
     return _representative ?? defaultRepresentative;
   }
 
-  set representative(String value) {
+  set representative(String? value) {
     _representative = value;
   }
 
-  String get representativeBlock => _representativeBlock;
+  String? get representativeBlock => _representativeBlock;
 
-  set representativeBlock(String value) {
+  set representativeBlock(String? value) {
     _representativeBlock = value;
   }
 
-  String get openBlock => _openBlock;
+  String? get openBlock => _openBlock;
 
-  set openBlock(String value) {
+  set openBlock(String? value) {
     _openBlock = value;
   }
 
-  String get frontier => _frontier;
+  String? get frontier => _frontier;
 
-  set frontier(String value) {
+  set frontier(String? value) {
     _frontier = value;
   }
 

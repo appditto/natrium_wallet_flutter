@@ -11,26 +11,26 @@ class AlertResponseItem {
   bool active;
 
   @JsonKey(name: 'priority')
-  String priority;
+  String? priority;
 
   @JsonKey(name: 'title')
-  String title;
+  String? title;
 
   @JsonKey(name: 'short_description')
-  String shortDescription;
+  String? shortDescription;
 
   @JsonKey(name: 'long_description')
-  String longDescription;
+  String? longDescription;
 
   @JsonKey(name: 'link')
-  String link;
+  String? link;
 
   @JsonKey(name: 'timestamp')
-  int timestamp;
+  int? timestamp;
 
   AlertResponseItem({
-    this.id,
-    this.active,
+    required this.id,
+    required this.active,
     this.priority,
     this.title,
     this.shortDescription,

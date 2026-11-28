@@ -24,7 +24,7 @@ import 'package:natrium_wallet_flutter/app_icons.dart';
 import 'package:natrium_wallet_flutter/util/user_data_util.dart';
 
 class AddContactSheet extends StatefulWidget {
-  final String address;
+  final String? address;
 
   AddContactSheet({this.address}) : super();
 
@@ -32,19 +32,19 @@ class AddContactSheet extends StatefulWidget {
 }
 
 class _AddContactSheetState extends State<AddContactSheet> {
-  FocusNode _nameFocusNode;
-  FocusNode _addressFocusNode;
-  TextEditingController _nameController;
-  TextEditingController _addressController;
+  late FocusNode _nameFocusNode;
+  late FocusNode _addressFocusNode;
+  late TextEditingController _nameController;
+  late TextEditingController _addressController;
 
   // State variables
-  bool _addressValid;
-  bool _showPasteButton;
-  bool _showNameHint;
-  bool _showAddressHint;
-  bool _addressValidAndUnfocused;
-  String _nameValidationText;
-  String _addressValidationText;
+  bool _addressValid = false;
+  bool _showPasteButton = true;
+  bool _showNameHint = true;
+  bool _showAddressHint = true;
+  bool _addressValidAndUnfocused = false;
+  String _nameValidationText = "";
+  String _addressValidationText = "";
 
   @override
   void initState() {
@@ -54,14 +54,6 @@ class _AddContactSheetState extends State<AddContactSheet> {
     this._addressFocusNode = FocusNode();
     this._nameController = TextEditingController();
     this._addressController = TextEditingController();
-    // State initializationrue;
-    this._addressValid = false;
-    this._showPasteButton = true;
-    this._showNameHint = true;
-    this._showAddressHint = true;
-    this._addressValidAndUnfocused = false;
-    this._nameValidationText = "";
-    this._addressValidationText = "";
     // Add focus listeners
     // On name focus change
     _nameFocusNode.addListener(() {
@@ -239,13 +231,13 @@ class _AddContactSheetState extends State<AddContactSheet> {
                           icon: AppIcons.scan,
                           onPressed: () async {
                             UIUtil.cancelLockEvent();
-                            String scanResult = await UserDataUtil.getQRData(DataType.ADDRESS, context);
+                            String? scanResult = await UserDataUtil.getQRData(DataType.ADDRESS, context);
                             if (scanResult == null) {
                               UIUtil.showSnackbar(
                                   AppLocalization.of(context)
                                       .qrInvalidAddress,
                                   context);                                
-                            } else if (scanResult != null && !QRScanErrs.ERROR_LIST.contains(scanResult)) {
+                            } else if (!QRScanErrs.ERROR_LIST.contains(scanResult)) {
                               if (mounted) {
                                 setState(() {
                                   _addressController.text = scanResult;
@@ -266,7 +258,7 @@ class _AddContactSheetState extends State<AddContactSheet> {
                             if (!_showPasteButton) {
                               return;
                             }
-                            String data = await UserDataUtil.getClipboardText(DataType.ADDRESS);
+                            String? data = await UserDataUtil.getClipboardText(DataType.ADDRESS);
                             if (data != null) {
                               setState(() {
                                 _addressValid = true;
@@ -287,12 +279,12 @@ class _AddContactSheetState extends State<AddContactSheet> {
                         suffixShowFirstCondition: _showPasteButton,
                         onChanged: (text) {
                           Address address = Address(text);
-                          if (address.isValid()) {
+                          String? parsedAddress = address.address;
+                          if (parsedAddress != null && address.isValid()) {
                             setState(() {
                               _addressValid = true;
                               _showPasteButton = false;
-                              _addressController.text =
-                                  address.address;
+                              _addressController.text = parsedAddress;
                             });
                             _addressFocusNode.unfocus();
                           } else {
@@ -320,9 +312,8 @@ class _AddContactSheetState extends State<AddContactSheet> {
                               },
                               child: UIUtil.threeLineAddressText(
                                   context,
-                                  widget.address != null
-                                      ? widget.address
-                                      : _addressController.text)
+                                  widget.address ??
+                                      _addressController.text)
                           ) : null,
                     ),
                     // Enter Address Error Container
@@ -357,9 +348,8 @@ class _AddContactSheetState extends State<AddContactSheet> {
                         if (await validateForm()) {
                           Contact newContact = Contact(
                               name: _nameController.text,
-                              address: widget.address == null
-                                  ? _addressController.text
-                                  : widget.address);
+                              address: widget.address ??
+                                  _addressController.text);
                           await sl.get<DBHelper>().saveContact(newContact);
                           newContact.address = newContact.address.replaceAll("xrb_", "nano_");
                           EventTaxiImpl.singleton().fire(

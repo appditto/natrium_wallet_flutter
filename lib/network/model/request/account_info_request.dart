@@ -13,10 +13,9 @@ class AccountInfoRequest extends BaseRequest {
   String account;
 
 
-  AccountInfoRequest({String action, String account}):super() {
-    this.action = Actions.INFO;
-    this.account = account;
-  }
+  AccountInfoRequest({String? action, required this.account})
+      : action = Actions.INFO,
+        super();
 
   factory AccountInfoRequest.fromJson(Map<String, dynamic> json) => _$AccountInfoRequestFromJson(json);
   Map<String, dynamic> toJson() => _$AccountInfoRequestToJson(this);
