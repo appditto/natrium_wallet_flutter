@@ -1,0 +1,50 @@
+name: IOS_SMOKE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Launch on iOS simulator
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      BUNDLE_ID: com.avengemedia.natrium
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Build simulator app
+        run: flutter build ios --simulator --debug
+
+      - name: Launch and capture
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          mkdir -p smoke
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/ios/iphonesimulator/Runner.app
+          xcrun simctl spawn "$DEVICE" log stream --level debug --predicate 'process == "Runner"' > smoke/device.log 2>&1 &
+          sleep 5
+          xcrun simctl launch --console-pty "$DEVICE" "$BUNDLE_ID" > smoke/console.log 2>&1 &
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot smoke/launch_20s.png
+          VM_URL=$(xcrun simctl spawn "$DEVICE" log show --last 5m --predicate 'process == "Runner" AND eventMessage CONTAINS "VM service"' | grep -o 'http://127.0.0.1:[0-9]*/[^ ]*' | tail -1)
+          echo "vm service: $VM_URL"
+          dart tool/ios_smoke_probe.dart "${VM_URL/http/ws}ws" > smoke/probe.txt 2>&1 || true
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot smoke/launch_60s.png
+          xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+
+      - name: Upload capture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-smoke
+          path: smoke
