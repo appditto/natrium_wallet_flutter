@@ -1,0 +1,3 @@
+- Support for the latest Android and iOS versions
+- Replace offline block explorers
+- General fixes & improvements
