@@ -49,4 +49,4 @@ dart run intl_translation:extract_to_arb --output-dir=lib/l10n lib/localization.
 dart run intl_translation:generate_from_arb --output-dir=lib/l10n \
    --no-use-deferred-loading lib/localization.dart lib/l10n/intl_*.arb
 ```
-
+Hope you enjoy using this app. Share it to your friends.
